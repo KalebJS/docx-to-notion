@@ -1,0 +1,94 @@
+# DOCX to Notion Indexer - Configuration Template
+# Copy this file to config.yaml and customize as needed
+
+# ============================================
+# CORE SETTINGS
+# ============================================
+
+# Logging configuration
+log_level: INFO  # DEBUG, INFO, WARNING, ERROR
+debug: false
+
+# ============================================
+# MCP SERVER CONFIGURATION
+# ============================================
+
+mcp_servers:
+  # Microsoft Word MCP Server
+  word:
+    name: word
+    transport: streamable_http
+    url: http://localhost:3000/mcp/
+    headers:
+      Content-Type: application/json
+    enabled: true
+    timeout: 30
+    retry_attempts: 3
+    retry_delay: 1.0
+    
+  # Notion MCP Server
+  notion:
+    name: notion
+    transport: streamable_http
+    url: https://mcp.notion.com/mcp
+    headers:
+      Content-Type: application/json
+      Authorization: Bearer ${NOTION_API_KEY}  # Will be replaced with env var
+    enabled: true
+    timeout: 30
+    retry_attempts: 3
+    retry_delay: 1.0
+
+# Alternative MCP server configurations (uncomment to use):
+
+# # Local Notion MCP Server (if using open-source version)
+# notion_local:
+#   name: notion_local
+#   transport: stdio
+#   command: npx
+#   args: ["-y", "mcp-remote", "https://mcp.notion.com/mcp"]
+#   enabled: false
+
+# # Notion MCP with SSE transport
+# notion_sse:
+#   name: notion_sse
+#   transport: sse
+#   url: https://mcp.notion.com/sse
+#   headers:
+#     Authorization: Bearer ${NOTION_API_KEY}
+#   enabled: false
+
+# ============================================
+# DATABASE CONFIGURATION
+# ============================================
+
+database:
+  path: indexer.db
+  backup_enabled: true
+  backup_interval: 3600  # seconds (1 hour)
+  max_connections: 10
+  connection_timeout: 30
+
+# ============================================
+# PROCESSING CONFIGURATION
+# ============================================
+
+processing:
+  batch_size: 1  # Process one file at a time to manage context
+  max_retries: 3
+  retry_delay: 2.0  # seconds
+  timeout: 300  # seconds (5 minutes)
+  skip_existing: true  # Skip files already processed successfully
+  preserve_hierarchy: true  # Maintain directory structure in Notion
+
+# ============================================
+# ENVIRONMENT VARIABLES
+# ============================================
+# The following variables should be set in your environment:
+# 
+# NOTION_API_KEY=secret_your_notion_integration_token_here
+# WORD_MCP_SERVER_URL=http://localhost:3000/mcp/  (optional)
+# NOTION_MCP_SERVER_URL=https://mcp.notion.com/mcp  (optional)
+# DATABASE_PATH=indexer.db  (optional)
+# LOG_LEVEL=INFO  (optional)
+# DEBUG=false  (optional)

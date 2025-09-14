@@ -1,0 +1,39 @@
+database:
+  backup_enabled: true
+  backup_interval: 3600
+  connection_timeout: 30
+  max_connections: 10
+  path: indexer.db
+debug: false
+dry_run: false
+log_level: INFO
+mcp_servers:
+  notion:
+    enabled: true
+    headers:
+      Authorization: Bearer ${NOTION_API_KEY}
+      Content-Type: application/json
+    name: notion
+    retry_attempts: 3
+    retry_delay: 1.0
+    timeout: 30
+    transport: streamable_http
+    url: https://mcp.notion.com/mcp
+  word:
+    enabled: true
+    headers:
+      Content-Type: application/json
+    name: word
+    retry_attempts: 3
+    retry_delay: 1.0
+    timeout: 30
+    transport: streamable_http
+    url: http://localhost:3000/mcp/
+notion_api_key: '[REDACTED]'
+processing:
+  batch_size: 1
+  max_retries: 3
+  preserve_hierarchy: true
+  retry_delay: 2.0
+  skip_existing: true
+  timeout: 300

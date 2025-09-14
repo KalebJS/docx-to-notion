@@ -1,0 +1,62 @@
+{
+  "_comment": "DOCX to Notion Indexer - Configuration Template",
+  "_instructions": "Copy this file to config.json and customize as needed",
+  
+  "log_level": "INFO",
+  "debug": false,
+  
+  "mcp_servers": {
+    "word": {
+      "name": "word",
+      "transport": "streamable_http",
+      "url": "http://localhost:3000/mcp/",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "enabled": true,
+      "timeout": 30,
+      "retry_attempts": 3,
+      "retry_delay": 1.0
+    },
+    "notion": {
+      "name": "notion",
+      "transport": "streamable_http",
+      "url": "https://mcp.notion.com/mcp",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer ${NOTION_API_KEY}"
+      },
+      "enabled": true,
+      "timeout": 30,
+      "retry_attempts": 3,
+      "retry_delay": 1.0
+    }
+  },
+  
+  "database": {
+    "path": "indexer.db",
+    "backup_enabled": true,
+    "backup_interval": 3600,
+    "max_connections": 10,
+    "connection_timeout": 30
+  },
+  
+  "processing": {
+    "batch_size": 1,
+    "max_retries": 3,
+    "retry_delay": 2.0,
+    "timeout": 300,
+    "skip_existing": true,
+    "preserve_hierarchy": true
+  },
+  
+  "_environment_variables": {
+    "_comment": "Set these environment variables:",
+    "NOTION_API_KEY": "secret_your_notion_integration_token_here",
+    "WORD_MCP_SERVER_URL": "http://localhost:3000/mcp/ (optional)",
+    "NOTION_MCP_SERVER_URL": "https://mcp.notion.com/mcp (optional)",
+    "DATABASE_PATH": "indexer.db (optional)",
+    "LOG_LEVEL": "INFO (optional)",
+    "DEBUG": "false (optional)"
+  }
+}
