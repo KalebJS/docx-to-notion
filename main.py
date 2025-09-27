@@ -13,7 +13,7 @@ from src.cli.interface import main as cli_main
 def main():
     """
     Main entry point for the DOCX to Notion Indexer application.
-    
+
     This function serves as the primary entry point and delegates to the
     CLI interface for argument parsing and user interaction.
     """

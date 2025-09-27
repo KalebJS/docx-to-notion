@@ -2,4 +2,4 @@
 
 from .mcp_client import MCPClientManager, MCPConnectionError
 
-__all__ = ['MCPClientManager', 'MCPConnectionError']
+__all__ = ["MCPClientManager", "MCPConnectionError"]

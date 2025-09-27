@@ -45,28 +45,28 @@ port_in_use() {
 # Check prerequisites
 check_prerequisites() {
     print_status "Checking prerequisites..."
-    
+
     # Check for Python
     if ! command_exists python3; then
         print_error "Python 3 is required but not installed"
         exit 1
     fi
     print_success "Python 3 found: $(python3 --version)"
-    
+
     # Check for pip
     if ! command_exists pip3; then
         print_error "pip3 is required but not installed"
         exit 1
     fi
     print_success "pip3 found"
-    
+
     # Check for Node.js (for some MCP servers)
     if command_exists node; then
         print_success "Node.js found: $(node --version)"
     else
         print_warning "Node.js not found - some MCP servers may not be available"
     fi
-    
+
     # Check for UV (preferred package manager)
     if command_exists uv; then
         print_success "UV found: $(uv --version)"
@@ -80,17 +80,17 @@ check_prerequisites() {
 # Install Word MCP Server
 install_word_mcp() {
     print_status "Installing Word MCP Server..."
-    
+
     # Check if already running
     if port_in_use 3000; then
         print_warning "Port 3000 is already in use - Word MCP server may already be running"
         return 0
     fi
-    
+
     # Try different installation methods
     if [ "$UV_AVAILABLE" = true ]; then
         print_status "Attempting installation with UV..."
-        
+
         # Try installing with UV (package name may vary)
         if uv tool install office-word-mcp-server 2>/dev/null; then
             print_success "Word MCP server installed with UV"
@@ -98,14 +98,14 @@ install_word_mcp() {
             return 0
         fi
     fi
-    
+
     # Manual installation method
     print_status "Setting up Word MCP server manually..."
-    
+
     # Create MCP servers directory
     mkdir -p ~/.mcp-servers
     cd ~/.mcp-servers
-    
+
     # Clone the repository (placeholder - actual repo may differ)
     if [ ! -d "Office-Word-MCP-Server" ]; then
         print_status "Cloning Word MCP Server repository..."
@@ -124,9 +124,9 @@ install_word_mcp() {
             return 1
         fi
     fi
-    
+
     cd Office-Word-MCP-Server
-    
+
     # Install dependencies
     print_status "Installing Word MCP server dependencies..."
     if [ -f "requirements.txt" ]; then
@@ -136,7 +136,7 @@ install_word_mcp() {
     else
         print_warning "No requirements file found - manual setup may be needed"
     fi
-    
+
     print_success "Word MCP server setup completed"
     print_status "To start the server, run:"
     print_status "cd ~/.mcp-servers/Office-Word-MCP-Server"
@@ -146,17 +146,17 @@ install_word_mcp() {
 # Setup Notion MCP Server
 setup_notion_mcp() {
     print_status "Setting up Notion MCP Server..."
-    
+
     # Check if NOTION_API_KEY is set
     if [ -z "$NOTION_API_KEY" ]; then
         print_warning "NOTION_API_KEY environment variable not set"
         print_status "The Notion MCP server requires a Notion API key"
         print_status "Get one from: https://developers.notion.com/docs/create-a-notion-integration"
-        print_status "Then set: export NOTION_API_KEY=secret_your_key_here"
+        print_status "Then set: export NOTION_API_KEY=ntn_your_key_here"
     else
         print_success "NOTION_API_KEY is set"
     fi
-    
+
     # Test connection to official Notion MCP server
     print_status "Testing connection to Notion MCP server..."
     if command_exists curl; then
@@ -168,7 +168,7 @@ setup_notion_mcp() {
     else
         print_warning "curl not found - cannot test Notion MCP server connection"
     fi
-    
+
     print_status "Notion MCP server uses the official endpoint: https://mcp.notion.com/mcp"
     print_status "No local installation required"
 }
@@ -176,7 +176,7 @@ setup_notion_mcp() {
 # Create startup scripts
 create_startup_scripts() {
     print_status "Creating startup scripts..."
-    
+
     # Create Word MCP server startup script
     cat > ~/.mcp-servers/start-word-mcp.sh << 'EOF'
 #!/bin/bash
@@ -203,10 +203,10 @@ else
     exit 1
 fi
 EOF
-    
+
     chmod +x ~/.mcp-servers/start-word-mcp.sh
     print_success "Word MCP startup script created: ~/.mcp-servers/start-word-mcp.sh"
-    
+
     # Create environment setup script
     cat > ~/.mcp-servers/setup-env.sh << 'EOF'
 #!/bin/bash
@@ -234,7 +234,7 @@ echo "NOTION_API_KEY: ${NOTION_API_KEY:0:10}..."
 echo "WORD_MCP_SERVER_URL: ${WORD_MCP_SERVER_URL:-http://localhost:3000/mcp/}"
 echo "NOTION_MCP_SERVER_URL: ${NOTION_MCP_SERVER_URL:-https://mcp.notion.com/mcp}"
 EOF
-    
+
     chmod +x ~/.mcp-servers/setup-env.sh
     print_success "Environment setup script created: ~/.mcp-servers/setup-env.sh"
 }
@@ -245,9 +245,9 @@ create_systemd_service() {
         print_status "Skipping systemd service creation (not on Linux)"
         return 0
     fi
-    
+
     print_status "Creating systemd service for Word MCP server..."
-    
+
     # Create systemd service file
     cat > ~/.config/systemd/user/word-mcp-server.service << EOF
 [Unit]
@@ -265,10 +265,10 @@ WorkingDirectory=$HOME/.mcp-servers/Office-Word-MCP-Server
 [Install]
 WantedBy=default.target
 EOF
-    
+
     # Create systemd directory if it doesn't exist
     mkdir -p ~/.config/systemd/user
-    
+
     print_success "Systemd service created: ~/.config/systemd/user/word-mcp-server.service"
     print_status "Enable with: systemctl --user enable word-mcp-server"
     print_status "Start with: systemctl --user start word-mcp-server"
@@ -277,7 +277,7 @@ EOF
 # Test installation
 test_installation() {
     print_status "Testing MCP server installation..."
-    
+
     # Test Word MCP server
     if port_in_use 3000; then
         print_success "Word MCP server is running on port 3000"
@@ -285,7 +285,7 @@ test_installation() {
         print_warning "Word MCP server is not running"
         print_status "Start it with: ~/.mcp-servers/start-word-mcp.sh"
     fi
-    
+
     # Test Notion MCP server
     if command_exists curl; then
         if curl -s --connect-timeout 5 https://mcp.notion.com/mcp >/dev/null; then
@@ -301,25 +301,25 @@ main() {
     echo
     print_status "Starting MCP server installation..."
     echo
-    
+
     check_prerequisites
     echo
-    
+
     install_word_mcp
     echo
-    
+
     setup_notion_mcp
     echo
-    
+
     create_startup_scripts
     echo
-    
+
     create_systemd_service
     echo
-    
+
     test_installation
     echo
-    
+
     print_success "MCP server installation completed!"
     echo
     print_status "Next steps:"

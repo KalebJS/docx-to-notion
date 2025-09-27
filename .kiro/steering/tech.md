@@ -31,24 +31,27 @@
 # Install dependencies
 uv sync
 
-# Activate virtual environment
-source .venv/bin/activate
-
 # Run application
-python main.py --input-path /path/to/docs --notion-page-id <page-id>
+uv run python main.py --input-path /path/to/docs --notion-page-id <page-id>
 ```
 
 ### Testing
 ```bash
 # Run all tests
-pytest
+uv run pytest
 
 # Run with coverage
-pytest --cov=src
+uv run pytest --cov=src
 
 # Run specific test categories
-pytest tests/test_*_integration.py  # Integration tests
-pytest tests/test_*.py -k "not integration"  # Unit tests only
+uv run pytest tests/test_*_integration.py  # Integration tests
+uv run pytest tests/test_*.py -k "not integration"  # Unit tests only
+
+# Run tests with verbose output
+uv run pytest -v
+
+# Run tests and stop on first failure
+uv run pytest -x
 ```
 
 ### Configuration

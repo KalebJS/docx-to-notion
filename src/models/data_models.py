@@ -9,11 +9,11 @@ processing results.
 from dataclasses import dataclass
 from datetime import datetime
 from enum import Enum
-from typing import List, Optional
 
 
 class ProcessingStatus(Enum):
     """Enum representing the processing status of a file."""
+
     PENDING = "pending"
     PROCESSING = "processing"
     COMPLETED = "completed"
@@ -25,32 +25,34 @@ class ProcessingStatus(Enum):
 class FileInfo:
     """
     Data class representing information about a file in the system.
-    
+
     This class tracks all metadata about files discovered during directory
     scanning and their processing status throughout the workflow.
     """
-    id: Optional[int]
+
+    id: int | None
     file_path: str
     relative_path: str
     file_type: str
     size: int
     status: ProcessingStatus
     created_at: datetime
-    processed_at: Optional[datetime] = None
-    error_message: Optional[str] = None
+    processed_at: datetime | None = None
+    error_message: str | None = None
 
 
 @dataclass
 class ProcessingResult:
     """
     Data class representing the outcome of processing a document.
-    
+
     This class encapsulates the results of attempting to convert a DOCX
     file to a Notion page, including success status and any relevant metadata.
     """
+
     success: bool
-    notion_page_id: Optional[str] = None
-    error_message: Optional[str] = None
+    notion_page_id: str | None = None
+    error_message: str | None = None
     processing_time: float = 0.0
 
 
@@ -58,11 +60,11 @@ class ProcessingResult:
 class AssistantPrompt:
     """
     Data class for structuring prompts sent to the AI assistant.
-    
+
     This class organizes the information needed to instruct the assistant
     on how to process a specific document using available MCP tools.
     """
+
     instruction: str
     file_path: str
     parent_notion_id: str
-    available_tools: List[str]
