@@ -68,3 +68,8 @@ class AssistantPrompt:
     instruction: str
     file_path: str
     parent_notion_id: str
+    available_tools: list[str] = None
+
+    def __post_init__(self):
+        if self.available_tools is None:
+            self.available_tools = []

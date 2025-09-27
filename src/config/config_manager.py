@@ -332,7 +332,11 @@ class ConfigurationManager:
                                 server_config["transport"]
                             )
 
-                    mcp_servers[name] = MCPServerConfig(name=name, **server_config)
+                    # Ensure name is set in the config
+                    if "name" not in server_config:
+                        server_config["name"] = name
+                    
+                    mcp_servers[name] = MCPServerConfig(**server_config)
                 else:
                     mcp_servers[name] = server_config
             merged_dict["mcp_servers"] = mcp_servers
@@ -402,11 +406,11 @@ class ConfigurationManager:
                         "NOTION_API_KEY is required when Notion MCP server is enabled"
                     )
 
-        # Validate OpenRouter credentials
-        if not config.openrouter_api_key:
-            errors.append("OPENROUTER_API_KEY is required for LLM access")
-        if not config.openrouter_base_url:
-            errors.append("OPENROUTER_BASE_URL is required for LLM access")
+        # Validate OpenRouter credentials (only warn if one is set but not the other)
+        if config.openrouter_api_key and not config.openrouter_base_url:
+            errors.append("OPENROUTER_BASE_URL is required when OPENROUTER_API_KEY is set")
+        elif config.openrouter_base_url and not config.openrouter_api_key:
+            errors.append("OPENROUTER_API_KEY is required when OPENROUTER_BASE_URL is set")
 
         # Validate MCP server configurations
         for name, server in config.mcp_servers.items():

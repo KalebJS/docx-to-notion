@@ -49,7 +49,11 @@ class EnvironmentValidator:
             "pattern": r"^ntn_[a-zA-Z0-9_-]{35,50}$",
             "example": "ntn_abcdefghijklmnopqrstuvwxyz1234567890123",
             "help_url": "https://developers.notion.com/docs/create-a-notion-integration",
-        },
+        }
+    }
+
+    # Optional environment variables with validation
+    OPTIONAL_VARS = {
         "OPENROUTER_API_KEY": {
             "description": "OpenRouter API key for LLM access",
             "pattern": r"^sk-or-v1-[a-zA-Z0-9_-]{40,60}$",
@@ -61,11 +65,7 @@ class EnvironmentValidator:
             "pattern": r"^https?://[^\s/$.?#].[^\s]*$",
             "example": "https://openrouter.ai/api/v1",
             "help_url": "https://openrouter.ai/docs",
-        }
-    }
-
-    # Optional environment variables with validation
-    OPTIONAL_VARS = {
+        },
         "WORD_MCP_SERVER_URL": {
             "description": "Word MCP server endpoint URL",
             "pattern": r"^https?://[^\s/$.?#].[^\s]*$",
@@ -174,7 +174,25 @@ class EnvironmentValidator:
         if not current_value:
             return None
 
-        # Validate format if pattern is provided
+        # Additional specific validations first (they may provide more specific error messages)
+        if var_name == "NOTION_API_KEY":
+            specific_result = self._validate_notion_api_key(current_value)
+            if specific_result:
+                return specific_result
+        elif var_name == "OPENROUTER_API_KEY":
+            specific_result = self._validate_openrouter_api_key(current_value)
+            if specific_result:
+                return specific_result
+        elif var_name in ["WORD_MCP_SERVER_URL", "NOTION_MCP_SERVER_URL", "OPENROUTER_BASE_URL"]:
+            specific_result = self._validate_url(var_name, current_value)
+            if specific_result:
+                return specific_result
+        elif var_name == "DATABASE_PATH":
+            specific_result = self._validate_database_path(current_value)
+            if specific_result:
+                return specific_result
+
+        # Validate format if pattern is provided (fallback)
         if "pattern" in var_config:
             pattern = var_config["pattern"]
             if not re.match(pattern, current_value, re.IGNORECASE):
@@ -187,16 +205,6 @@ class EnvironmentValidator:
                     current_value=current_value,
                     suggested_value=var_config.get("example"),
                 )
-
-        # Additional specific validations
-        if var_name == "NOTION_API_KEY":
-            return self._validate_notion_api_key(current_value)
-        elif var_name == "OPENROUTER_API_KEY":
-            return self._validate_openrouter_api_key(current_value)
-        elif var_name in ["WORD_MCP_SERVER_URL", "NOTION_MCP_SERVER_URL", "OPENROUTER_BASE_URL"]:
-            return self._validate_url(var_name, current_value)
-        elif var_name == "DATABASE_PATH":
-            return self._validate_database_path(current_value)
 
         return None
 
@@ -314,7 +322,19 @@ class EnvironmentValidator:
 
         # Check if directory exists or can be created
         try:
-            path.parent.mkdir(parents=True, exist_ok=True)
+            # For system directories that might require special permissions, just warn
+            if path.is_absolute() and str(path.parent).startswith(('/var/', '/usr/', '/opt/', '/etc/')):
+                if not path.parent.exists():
+                    return ValidationResult(
+                        variable="DATABASE_PATH",
+                        level=ValidationLevel.WARNING,
+                        message=f"Database path uses system directory {path.parent}. "
+                        "Ensure you have appropriate permissions.",
+                        current_value=db_path,
+                    )
+            else:
+                # Try to create the directory for non-system paths
+                path.parent.mkdir(parents=True, exist_ok=True)
         except Exception as e:
             return ValidationResult(
                 variable="DATABASE_PATH",
@@ -334,7 +354,7 @@ class EnvironmentValidator:
             )
 
         # Check directory write permissions
-        if not os.access(path.parent, os.W_OK):
+        if path.parent.exists() and not os.access(path.parent, os.W_OK):
             return ValidationResult(
                 variable="DATABASE_PATH",
                 level=ValidationLevel.ERROR,
@@ -396,8 +416,12 @@ class EnvironmentValidator:
 
     def print_validation_report(self) -> None:
         """Print a formatted validation report to the console."""
-        if not self.validation_results:
+        if not self.validation_results or (not self.has_errors() and not self.has_warnings()):
+            print("\n============================================================")
+            print("ENVIRONMENT VARIABLE VALIDATION REPORT")
+            print("============================================================")
             print("✅ All environment variables are valid!")
+            print("============================================================")
             return
 
         print("\n" + "=" * 60)

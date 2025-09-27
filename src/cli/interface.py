@@ -33,6 +33,8 @@ class CLIConfig:
     openrouter_api_key: str
     openrouter_base_url: str
     log_level: str = "INFO"
+    dry_run: bool = False
+    debug: bool = False
 
 
 @dataclass
@@ -217,6 +219,55 @@ class CLIInterface:
         self.logger = self._setup_logging(config.log_level.value)
 
         return config
+
+    def load_environment_config(self) -> dict[str, Any]:
+        """
+        Load configuration from environment variables.
+
+        Returns:
+            Dictionary of configuration values from environment
+        """
+        env_config = {}
+        
+        # Load common environment variables
+        if notion_api_key := os.environ.get("NOTION_API_KEY"):
+            env_config["notion_api_key"] = notion_api_key
+        if word_mcp_url := os.environ.get("WORD_MCP_SERVER_URL"):
+            env_config["word_mcp_server_url"] = word_mcp_url
+        if notion_mcp_url := os.environ.get("NOTION_MCP_SERVER_URL"):
+            env_config["notion_mcp_server_url"] = notion_mcp_url
+        if database_path := os.environ.get("DATABASE_PATH"):
+            env_config["database_path"] = database_path
+        if openrouter_api_key := os.environ.get("OPENROUTER_API_KEY"):
+            env_config["openrouter_api_key"] = openrouter_api_key
+        if openrouter_base_url := os.environ.get("OPENROUTER_BASE_URL"):
+            env_config["openrouter_base_url"] = openrouter_base_url
+        if log_level := os.environ.get("LOG_LEVEL"):
+            env_config["log_level"] = log_level
+            
+        return env_config
+
+    def validate_required_environment(self) -> bool:
+        """
+        Validate that required environment variables are present.
+
+        Returns:
+            True if all required variables are present, False otherwise
+        """
+        required_vars = ["NOTION_API_KEY", "OPENROUTER_API_KEY", "OPENROUTER_BASE_URL"]
+        missing_vars = []
+        
+        for var in required_vars:
+            if not os.environ.get(var):
+                missing_vars.append(var)
+        
+        if missing_vars:
+            click.echo("Missing required environment variables:", err=True)
+            for var in missing_vars:
+                click.echo(f"  {var}", err=True)
+            return False
+            
+        return True
 
     def display_configuration(self, config: ApplicationConfig) -> None:
         """Display the current configuration to the user."""
