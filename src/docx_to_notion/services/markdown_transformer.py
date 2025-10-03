@@ -42,6 +42,9 @@ class MarkdownToNotionTransformer:
             # Convert Markdown to Notion blocks using md2notionpage
             blocks = parse_markdown_to_notion_blocks(markdown)
             
+            # Flatten deeply nested lists (Notion only supports 2 levels)
+            blocks = self._flatten_nested_lists(blocks)
+            
             # Post-process blocks to fix API limitations
             blocks = self._post_process_blocks(blocks)
             
@@ -52,11 +55,129 @@ class MarkdownToNotionTransformer:
             logger.info(f"Successfully transformed markdown to {len(blocks)} Notion blocks")
             return blocks
             
+        except KeyError as e:
+            # Known issue with md2notionpage library when parsing certain list structures
+            if 'numbered_list_item' in str(e) or 'bulleted_list_item' in str(e):
+                logger.warning(f"md2notionpage library bug with list parsing: {str(e)}")
+                logger.warning("Attempting fallback: creating simple paragraph blocks")
+                return self._create_fallback_blocks(markdown)
+            else:
+                error_msg = f"Failed to transform markdown to Notion blocks: {str(e)}"
+                logger.error(error_msg, exc_info=True)
+                return self._create_fallback_blocks(markdown)
+        
+        except IndexError as e:
+            # Known issue with md2notionpage library when parsing tables
+            logger.warning(f"md2notionpage library bug with table parsing: {str(e)}")
+            logger.warning("Attempting fallback: creating simple paragraph blocks")
+            return self._create_fallback_blocks(markdown)
+            
         except Exception as e:
             error_msg = f"Failed to transform markdown to Notion blocks: {str(e)}"
             logger.error(error_msg, exc_info=True)
-            # Return empty list instead of raising to allow graceful degradation
-            return []
+            return self._create_fallback_blocks(markdown)
+    
+    def _flatten_nested_lists(self, blocks: list[dict[str, Any]], current_depth: int = 0) -> list[dict[str, Any]]:
+        """Flatten deeply nested lists to respect Notion's 2-level nesting limit.
+        
+        Notion API only supports 2 levels of list nesting:
+        - Level 0: Top-level list items
+        - Level 1: Children of top-level items (depth 1)
+        - Level 2+: NOT SUPPORTED - must be removed
+        
+        This method removes children from blocks at depth 1 or deeper.
+        
+        Args:
+            blocks: List of block dictionaries
+            current_depth: Current nesting depth (used for recursion)
+            
+        Returns:
+            Flattened list of blocks
+        """
+        flattened = []
+        
+        for block in blocks:
+            if not isinstance(block, dict):
+                flattened.append(block)
+                continue
+            
+            block_type = block.get('type')
+            
+            # Handle list items
+            if block_type in ['numbered_list_item', 'bulleted_list_item']:
+                content = block.get(block_type, {})
+                children = content.get('children', [])
+                
+                # If we're at depth 1 or more, remove all children (they would be depth 2+)
+                if current_depth >= 1 and children:
+                    logger.warning(f"Removing {len(children)} children from list item at depth {current_depth} (would exceed Notion's 2-level limit)")
+                    # Remove children from this block
+                    new_content = {k: v for k, v in content.items() if k != 'children'}
+                    new_block = {
+                        'object': block.get('object', 'block'),
+                        'type': block_type,
+                        block_type: new_content
+                    }
+                    flattened.append(new_block)
+                
+                elif children:
+                    # At depth 0, we can have children (they'll be depth 1)
+                    # But recursively process to remove any grandchildren
+                    flattened_children = self._flatten_nested_lists(children, current_depth + 1)
+                    new_content = {**content, 'children': flattened_children}
+                    new_block = {
+                        'object': block.get('object', 'block'),
+                        'type': block_type,
+                        block_type: new_content
+                    }
+                    flattened.append(new_block)
+                else:
+                    # No children, keep as-is
+                    flattened.append(block)
+            else:
+                # Non-list block, keep as-is
+                flattened.append(block)
+        
+        return flattened
+    
+    def _create_fallback_blocks(self, markdown: str) -> list[dict[str, Any]]:
+        """Create simple paragraph blocks as fallback when parsing fails.
+        
+        This method creates basic Notion paragraph blocks from markdown text,
+        splitting on double newlines to preserve some structure.
+        
+        Args:
+            markdown: Markdown text to convert
+            
+        Returns:
+            List of simple paragraph blocks
+        """
+        logger.info("Creating fallback paragraph blocks from markdown")
+        
+        # Split markdown into paragraphs (double newline separated)
+        paragraphs = [p.strip() for p in markdown.split('\n\n') if p.strip()]
+        
+        blocks = []
+        for para in paragraphs:
+            # Create a simple paragraph block
+            block = {
+                'object': 'block',
+                'type': 'paragraph',
+                'paragraph': {
+                    'rich_text': [
+                        {
+                            'type': 'text',
+                            'text': {
+                                'content': para[:2000]  # Notion limit: 2000 chars per text object
+                            }
+                        }
+                    ]
+                }
+            }
+            blocks.append(block)
+        
+        logger.info(f"Created {len(blocks)} fallback paragraph blocks")
+        return blocks
     
     def _post_process_blocks(self, blocks: list[dict[str, Any]]) -> list[dict[str, Any]]:
         """Post-process blocks to fix Notion API limitations.

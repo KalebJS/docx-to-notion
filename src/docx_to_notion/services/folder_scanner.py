@@ -74,9 +74,13 @@ class FolderScanner:
                 folder_depth = len(Path(rel_path).parts) - 1
             
             # Determine parent path
+            # For folders directly under root, parent_path should be None
             parent_path = None
             if current_path != self.root_path:
-                parent_path = os.path.dirname(current_path)
+                parent_dir = os.path.dirname(current_path)
+                # Only set parent_path if parent is not the root
+                if parent_dir != self.root_path:
+                    parent_path = parent_dir
             
             # Create FileNode for current directory (unless it's the root)
             # We skip the root folder itself as it's just the container

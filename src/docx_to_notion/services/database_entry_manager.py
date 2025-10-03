@@ -54,33 +54,42 @@ class DatabaseEntryManager:
         logger.info(f"Adding folder entry '{folder_name}' to database {database_id}")
         
         try:
+            # Build properties dictionary
+            # Format page ID for Notion URL (remove dashes)
+            page_id_for_url = folder_page_id.replace("-", "")
+            
+            properties: dict[str, Any] = {
+                "Name": {
+                    "title": [
+                        {
+                            "type": "text",
+                            "text": {
+                                "content": folder_name,
+                                "link": {"url": f"https://notion.so/{page_id_for_url}"}
+                            }
+                        }
+                    ]
+                },
+                "Type": {
+                    "select": {"name": "Folder"}
+                },
+                "Status": {
+                    "select": {"name": "Processed"}
+                }
+            }
+            
+            # Only add Last Modified if we have a valid date
+            if last_modified:
+                properties["Last Modified"] = {
+                    "date": {
+                        "start": last_modified.isoformat()
+                    }
+                }
+            
             # Create the database entry with linked Name property
             entry_response = self.notion_client.pages.create(
                 parent={"database_id": database_id},
-                properties={
-                    "Name": {
-                        "title": [
-                            {
-                                "type": "text",
-                                "text": {
-                                    "content": folder_name,
-                                    "link": {"url": f"/{folder_page_id}"}
-                                }
-                            }
-                        ]
-                    },
-                    "Type": {
-                        "select": {"name": "Folder"}
-                    },
-                    "Last Modified": {
-                        "date": {
-                            "start": last_modified.isoformat() if last_modified else None
-                        }
-                    },
-                    "Status": {
-                        "select": {"name": "Processed"}
-                    }
-                }
+                properties=properties
             )
             
             entry_page_id = entry_response["id"]
@@ -121,33 +130,42 @@ class DatabaseEntryManager:
         logger.info(f"Adding document entry '{document_name}' to database {database_id}")
         
         try:
+            # Build properties dictionary
+            # Format page ID for Notion URL (remove dashes)
+            page_id_for_url = document_page_id.replace("-", "")
+            
+            properties: dict[str, Any] = {
+                "Name": {
+                    "title": [
+                        {
+                            "type": "text",
+                            "text": {
+                                "content": document_name,
+                                "link": {"url": f"https://notion.so/{page_id_for_url}"}
+                            }
+                        }
+                    ]
+                },
+                "Type": {
+                    "select": {"name": "Document"}
+                },
+                "Status": {
+                    "select": {"name": status}
+                }
+            }
+            
+            # Only add Last Modified if we have a valid date
+            if last_modified:
+                properties["Last Modified"] = {
+                    "date": {
+                        "start": last_modified.isoformat()
+                    }
+                }
+            
             # Create the database entry with linked Name property
             entry_response = self.notion_client.pages.create(
                 parent={"database_id": database_id},
-                properties={
-                    "Name": {
-                        "title": [
-                            {
-                                "type": "text",
-                                "text": {
-                                    "content": document_name,
-                                    "link": {"url": f"/{document_page_id}"}
-                                }
-                            }
-                        ]
-                    },
-                    "Type": {
-                        "select": {"name": "Document"}
-                    },
-                    "Last Modified": {
-                        "date": {
-                            "start": last_modified.isoformat() if last_modified else None
-                        }
-                    },
-                    "Status": {
-                        "select": {"name": status}
-                    }
-                }
+                properties=properties
             )
             
             entry_page_id = entry_response["id"]
