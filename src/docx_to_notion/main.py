@@ -1,6 +1,7 @@
 """Command-line interface for DOCX to Notion migration tool."""
 
 import argparse
+import re
 import sys
 from pathlib import Path
 
@@ -13,18 +14,26 @@ def create_parser() -> argparse.ArgumentParser:
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
-  # Basic usage with environment variables (SOURCE_FOLDER in .env)
-  docx-to-notion
-
-  # Override source folder from command line
-  docx-to-notion --source /path/to/docs
+  # Basic usage with required root page ID
+  docx-to-notion --root-page-id a1b2c3d4e5f6789012345678901234ab --source /path/to/docs
 
   # With config file
-  docx-to-notion --source /path/to/docs --config config.json
+  docx-to-notion --root-page-id a1b2c3d4e5f6789012345678901234ab --source /path/to/docs --config config.json
+
+  # Preserve existing root page title
+  docx-to-notion --root-page-id a1b2c3d4e5f6789012345678901234ab --source /path/to/docs --preserve-root-title
 
   # With custom batch size and retry limit
-  docx-to-notion --batch-size 20 --retry-limit 5
+  docx-to-notion --root-page-id a1b2c3d4e5f6789012345678901234ab --source /path/to/docs --batch-size 20 --retry-limit 5
         """,
+    )
+
+    # Required arguments
+    parser.add_argument(
+        "--root-page-id",
+        type=str,
+        required=True,
+        help="Notion page ID to use as the root of the hierarchy (required)",
     )
 
     # Optional arguments (can be provided via environment variables)
@@ -57,16 +66,60 @@ Examples:
         help="Maximum number of retry attempts for failed operations (default: 3)",
     )
 
+    parser.add_argument(
+        "--preserve-root-title",
+        action="store_true",
+        help="Preserve the existing title of the root page (default: True)",
+    )
+
     return parser
+
+
+def _is_valid_notion_page_id(page_id: str) -> bool:
+    """Validate Notion page ID format.
+    
+    Notion page IDs are 32-character hexadecimal strings, sometimes with hyphens.
+    Valid formats:
+    - 32 hex characters: "a1b2c3d4e5f6789012345678901234ab"
+    - With hyphens: "a1b2c3d4-e5f6-7890-1234-5678901234ab"
+    
+    Args:
+        page_id: Page ID to validate
+        
+    Returns:
+        True if page ID format is valid
+    """
+    if not page_id:
+        return False
+    
+    # Remove hyphens for validation
+    clean_id = page_id.replace("-", "")
+    
+    # Check if it's exactly 32 hexadecimal characters
+    if len(clean_id) != 32:
+        return False
+    
+    # Check if all characters are hexadecimal
+    return re.match(r"^[0-9a-fA-F]{32}$", clean_id) is not None
 
 
 def validate_arguments(args: argparse.Namespace) -> None:
     """Validate parsed arguments."""
     import os
+    import re
     from dotenv import load_dotenv
     
     # Load environment variables
     load_dotenv()
+    
+    # Validate root page ID format
+    if not _is_valid_notion_page_id(args.root_page_id):
+        print(
+            f"Error: Invalid root page ID format: {args.root_page_id}. "
+            "Must be a 32-character hexadecimal string (with or without hyphens)",
+            file=sys.stderr
+        )
+        sys.exit(1)
     
     # If source not provided via CLI, try to get from environment
     if not args.source:

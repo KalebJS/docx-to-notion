@@ -7,8 +7,8 @@ from pathlib import Path
 
 from docx_to_notion.utils.config_manager import ConfigManager
 from docx_to_notion.utils.logger import setup_logging
-from docx_to_notion.orchestrator import MigrationOrchestrator
-from docx_to_notion.models.tracking import MigrationReport
+from docx_to_notion.services.hierarchical_migration_orchestrator import HierarchicalMigrationOrchestrator
+from docx_to_notion.models.tracking import HierarchicalMigrationReport
 
 
 logger = logging.getLogger(__name__)
@@ -30,10 +30,10 @@ def run_migration(args: argparse.Namespace) -> int:
         print("=" * 60)
         print()
         
-        # Load configuration
+        # Load hierarchical configuration
         print("Loading configuration...")
         config_manager = ConfigManager(config_path=args.config)
-        config = config_manager.load_config()
+        config = config_manager.load_hierarchical_config()
         
         # Override config with command-line arguments if provided
         if args.batch_size is not None:
@@ -41,14 +41,20 @@ def run_migration(args: argparse.Namespace) -> int:
         if args.retry_limit is not None:
             config.retry_limit = args.retry_limit
         
-        # Set source folder from command-line argument
+        # Set source folder and root page ID from command-line arguments
         config.source_folder = str(Path(args.source).resolve())
+        config.root_page_id = args.root_page_id
         
-        # Validate configuration
+        # Set preserve_root_title from command-line argument (default is True)
+        config.preserve_root_title = args.preserve_root_title if hasattr(args, 'preserve_root_title') else True
+        
+        # Validate configuration (hierarchical config validates itself)
         print("Validating configuration...")
-        if not config_manager.validate_config(config):
-            print("Error: Invalid configuration", file=sys.stderr)
-            logger.error("Configuration validation failed")
+        try:
+            config.validate()
+        except ValueError as e:
+            print(f"Error: {e}", file=sys.stderr)
+            logger.error(f"Configuration validation failed: {e}")
             return 1
         
         # Setup logging after config is loaded
@@ -63,22 +69,37 @@ def run_migration(args: argparse.Namespace) -> int:
         logger.info("=" * 60)
         logger.info(f"Configuration loaded from: {args.config if args.config else 'environment variables'}")
         logger.info(f"Source folder: {config.source_folder}")
+        logger.info(f"Root page ID: {config.root_page_id}")
+        logger.info(f"Preserve root title: {config.preserve_root_title}")
         logger.info(f"Batch size: {config.batch_size}")
         logger.info(f"Retry limit: {config.retry_limit}")
         logger.info(f"Log level: {config.log_level}")
         
         print(f"✓ Configuration loaded successfully")
         print(f"  Source folder: {config.source_folder}")
+        print(f"  Root page ID: {config.root_page_id}")
+        print(f"  Preserve root title: {config.preserve_root_title}")
         print(f"  Batch size: {config.batch_size}")
         print(f"  Retry limit: {config.retry_limit}")
         print(f"  Log level: {config.log_level}")
         print()
         
-        # Create orchestrator
-        print("Initializing migration orchestrator...")
-        logger.info("Initializing migration orchestrator")
-        orchestrator = MigrationOrchestrator(config)
-        print("✓ Orchestrator initialized")
+        # Create hierarchical orchestrator
+        print("Initializing hierarchical migration orchestrator...")
+        logger.info("Initializing hierarchical migration orchestrator")
+        orchestrator = HierarchicalMigrationOrchestrator(config)
+        print("✓ Hierarchical orchestrator initialized")
+        
+        # Validate root page accessibility now that we have the Notion client
+        print("Validating root page accessibility...")
+        logger.info("Validating root page accessibility")
+        try:
+            config_manager.validate_root_page_accessibility(orchestrator.notion_client)
+            print("✓ Root page is accessible")
+        except Exception as e:
+            print(f"Error: {e}", file=sys.stderr)
+            logger.error(f"Root page accessibility validation failed: {e}")
+            return 1
         print()
         
         # Run migration
@@ -93,13 +114,13 @@ def run_migration(args: argparse.Namespace) -> int:
         print_migration_report(report)
         
         # Log final status
-        if report.failed > 0:
-            logger.warning(f"Migration completed with {report.failed} errors")
+        if report.failed_documents > 0:
+            logger.warning(f"Migration completed with {report.failed_documents} errors")
         else:
             logger.info("Migration completed successfully")
         
         # Return appropriate exit code
-        if report.failed > 0:
+        if report.failed_documents > 0:
             print()
             print("⚠ Migration completed with errors")
             return 1
@@ -125,31 +146,39 @@ def run_migration(args: argparse.Namespace) -> int:
         return 1
 
 
-def print_migration_report(report: MigrationReport) -> None:
+def print_migration_report(report: HierarchicalMigrationReport) -> None:
     """
-    Print the migration report in a formatted way.
+    Print the hierarchical migration report in a formatted way.
     
     Args:
-        report: MigrationReport object
+        report: HierarchicalMigrationReport object
     """
     print("=" * 60)
-    print("MIGRATION REPORT")
+    print("HIERARCHICAL MIGRATION REPORT")
     print("=" * 60)
     print()
     
     # Summary statistics
-    print(f"Total files:      {report.total_files}")
-    print(f"Successful:       {report.successful} ({_percentage(report.successful, report.total_files)}%)")
-    print(f"Failed:           {report.failed} ({_percentage(report.failed, report.total_files)}%)")
-    print(f"Skipped:          {report.skipped} ({_percentage(report.skipped, report.total_files)}%)")
+    print(f"Total folders:        {report.total_folders}")
+    print(f"Total documents:      {report.total_documents}")
+    print(f"Folders created:      {report.folders_created}")
+    print(f"Documents processed:  {report.documents_processed} ({_percentage(report.successful_documents, report.total_documents)}% successful)")
+    print(f"Databases created:    {report.databases_created}")
+    print(f"Database entries:     {report.database_entries_added}")
+    print(f"Failed documents:     {report.failed_documents}")
     print()
+    
+    # Root page information
+    if report.root_page_url:
+        print(f"Root page URL:        {report.root_page_url}")
+        print()
     
     # Duration
     duration_minutes = report.duration_seconds / 60
     if duration_minutes < 1:
-        print(f"Duration:         {report.duration_seconds:.1f} seconds")
+        print(f"Duration:             {report.duration_seconds:.1f} seconds")
     else:
-        print(f"Duration:         {duration_minutes:.1f} minutes ({report.duration_seconds:.1f} seconds)")
+        print(f"Duration:             {duration_minutes:.1f} minutes ({report.duration_seconds:.1f} seconds)")
     print()
     
     # Failed files details

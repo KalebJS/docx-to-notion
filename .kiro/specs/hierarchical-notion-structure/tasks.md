@@ -101,14 +101,14 @@
     - Report statistics on hierarchical structure creation
     - _Requirements: 7.1, 7.2, 7.3, 7.4_
 
-- [ ] 9. Update CLI and configuration handling
-  - [ ] 9.1 Update CLI argument parsing
+- [x] 9. Update CLI and configuration handling
+  - [x] 9.1 Update CLI argument parsing
     - Add --root-page-id required argument
     - Add --preserve-root-title optional flag
     - Remove --database-id argument (no longer needed)
     - _Requirements: 8.1, 8.3_
   
-  - [ ] 9.2 Update configuration validation
+  - [x] 9.2 Update configuration validation
     - Validate root_page_id format and accessibility
     - Update error messages for new configuration requirements
     - _Requirements: 8.2, 8.5_

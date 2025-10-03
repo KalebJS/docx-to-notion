@@ -164,7 +164,7 @@ class ConfigManager:
             _ = self._hierarchical_config.validate()
         except ValueError as e:
             logger.error(f"Hierarchical configuration validation failed: {e}")
-            raise ConfigurationError(f"Hierarchical configuration validation failed: {e}")
+            raise ConfigurationError(str(e))  # Pass through the detailed error message
         
         # Additional validation for source folder existence
         if self._hierarchical_config.source_folder:
@@ -415,6 +415,46 @@ class ConfigManager:
         self._ensure_hierarchical_loaded()
         assert self._hierarchical_config is not None
         return self._hierarchical_config
+    
+    def validate_root_page_accessibility(self, notion_client) -> bool:
+        """Validate that the root page is accessible via the Notion API.
+        
+        This method should be called after the Notion client is available to verify
+        that the root page exists and the integration has the necessary permissions.
+        
+        Args:
+            notion_client: Authenticated Notion client instance
+            
+        Returns:
+            True if root page is accessible
+            
+        Raises:
+            ConfigurationError: If root page is not accessible with detailed error message
+        """
+        self._ensure_hierarchical_loaded()
+        assert self._hierarchical_config is not None
+        
+        try:
+            from ..services.root_page_manager import RootPageManager
+            
+            logger.info(f"Validating root page accessibility: {self._hierarchical_config.root_page_id}")
+            
+            # Create a temporary root page manager to validate accessibility
+            root_manager = RootPageManager(notion_client, self._hierarchical_config.root_page_id)
+            
+            # This will raise ValueError with detailed message if validation fails
+            root_manager.validate_root_page()
+            
+            logger.info("Root page accessibility validation successful")
+            return True
+            
+        except ValueError as e:
+            # ValueError from RootPageManager contains user-friendly error messages
+            logger.error(f"Root page accessibility validation failed: {e}")
+            raise ConfigurationError(f"Root page validation failed: {e}")
+        except Exception as e:
+            logger.error(f"Unexpected error during root page validation: {e}")
+            raise ConfigurationError(f"Failed to validate root page accessibility: {e}")
     
     def _ensure_loaded(self) -> None:
         """Ensure configuration has been loaded.

@@ -71,18 +71,31 @@ class HierarchicalConfig:
         
         # Check required fields
         if not self.notion_token:
-            errors.append("Notion API token is required")
+            errors.append(
+                "Notion API token is required. "
+                "Set NOTION_SECRET environment variable or provide 'notion_token' in config file."
+            )
         
         if not self.root_page_id:
-            errors.append("Root page ID is required")
+            errors.append(
+                "Root page ID is required for hierarchical migration. "
+                "Set ROOT_PAGE_ID environment variable, provide --root-page-id argument, "
+                "or include 'root_page_id' in config file."
+            )
         elif not self._is_valid_notion_page_id(self.root_page_id):
             errors.append(
-                f"Invalid root page ID format: {self.root_page_id}. "
-                + "Must be a 32-character hexadecimal string (with or without hyphens)"
+                f"Invalid root page ID format: '{self.root_page_id}'. "
+                "Root page ID must be a 32-character hexadecimal string. "
+                "Valid formats: 'a1b2c3d4e5f6789012345678901234ab' or 'a1b2c3d4-e5f6-7890-1234-5678901234ab'. "
+                "You can find the page ID in the Notion page URL."
             )
         
         if not self.source_folder:
-            errors.append("Source folder path is required")
+            errors.append(
+                "Source folder path is required. "
+                "Set SOURCE_FOLDER environment variable, provide --source argument, "
+                "or include 'source_folder' in config file."
+            )
         
         # Validate batch_size
         if self.batch_size < 1:
