@@ -6,6 +6,7 @@ from .docx_converter import DocxToMarkdownConverter
 from .markdown_transformer import MarkdownToNotionTransformer
 from .rate_limiter import RateLimiter
 from .notion_page_creator import NotionPageCreator
+from .error_handler import ErrorHandler, ErrorCategory
 
 __all__ = [
     'FolderScanner',
@@ -13,5 +14,7 @@ __all__ = [
     'DocxToMarkdownConverter',
     'MarkdownToNotionTransformer',
     'RateLimiter',
-    'NotionPageCreator'
+    'NotionPageCreator',
+    'ErrorHandler',
+    'ErrorCategory'
 ]
