@@ -173,14 +173,14 @@
     - Format report for display
     - _Requirements: 6.5_
 
-- [ ] 12. Implement migration orchestrator
-  - [ ] 12.1 Create MigrationOrchestrator class
+- [x] 12. Implement migration orchestrator
+  - [x] 12.1 Create MigrationOrchestrator class
     - Implement __init__ to accept Config and initialize all components
     - Create instances of all service classes (scanner, mapper, converter, etc.)
     - Initialize Notion client with token from config
     - _Requirements: 1.1, 2.1, 4.1_
   
-  - [ ] 12.2 Implement folder processing
+  - [x] 12.2 Implement folder processing
     - Write _process_folder() to create empty Notion page for folder
     - Use folder name as page title
     - Pass parent_page_id if folder has parent
@@ -188,7 +188,7 @@
     - Store page ID in tree node for children to use
     - _Requirements: 1.2, 1.3, 4.4_
   
-  - [ ] 12.3 Implement file processing
+  - [x] 12.3 Implement file processing
     - Write _process_file() to handle DOCX file conversion
     - Call DocxToMarkdownConverter to convert DOCX
     - Call MarkdownToNotionTransformer to create blocks
@@ -199,7 +199,7 @@
     - Return success/failure boolean
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 3.1, 3.2, 3.3, 4.5_
   
-  - [ ] 12.4 Implement main run method
+  - [x] 12.4 Implement main run method
     - Write run() to orchestrate entire migration
     - Call FolderScanner to scan source folder
     - Call HierarchyMapper to build tree and get processing order
