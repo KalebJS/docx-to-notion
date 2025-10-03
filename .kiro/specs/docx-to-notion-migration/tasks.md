@@ -22,26 +22,26 @@
     - Handle missing configuration with clear error messages
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5_
 
-- [ ] 3. Implement data models
-  - [ ] 3.1 Create file system models
+- [x] 3. Implement data models
+  - [x] 3.1 Create file system models
     - Write FileNode dataclass with path, name, parent_path, depth, is_folder fields
     - Write TreeNode dataclass with file_node, children, notion_page_id fields
     - Write HierarchyTree dataclass with root and node_map
     - _Requirements: 1.1, 1.2, 1.3_
   
-  - [ ] 3.2 Create conversion models
+  - [x] 3.2 Create conversion models
     - Write ConversionResult dataclass for DOCX conversion results
     - Write ImageData dataclass for extracted images
     - Write NotionPage dataclass for page creation
     - _Requirements: 2.1, 2.2, 2.3_
   
-  - [ ] 3.3 Create tracking models
+  - [x] 3.3 Create tracking models
     - Write ProcessingStatus dataclass for tracking file processing
     - Write MigrationReport dataclass for final report
     - Write ErrorAction dataclass for error handling decisions
     - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5_
 
-- [ ] 4. Implement folder scanning
+- [-] 4. Implement folder scanning
   - [ ] 4.1 Create FolderScanner class
     - Implement __init__ to accept root_path
     - Write scan() method using os.walk() to recursively traverse directories
