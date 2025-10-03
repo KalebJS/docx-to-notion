@@ -5,6 +5,18 @@ from typing import Dict, Any, List
 
 
 @dataclass
+class FolderPageResult:
+    """Result of creating a folder page with embedded database.
+    
+    Contains the essential information needed to track and reference
+    a created folder page and its associated database.
+    """
+    page_id: str
+    database_id: str
+    page_title: str
+
+
+@dataclass
 class DatabaseSchema:
     """Standard schema for embedded databases in folder pages.
     

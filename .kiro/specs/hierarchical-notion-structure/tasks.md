@@ -34,14 +34,14 @@
     - Configure select options for Type (Folder, Document) and Status (Processed, Failed, Skipped)
     - _Requirements: 6.2, 6.3, 6.4_
 
-- [-] 4. Implement hierarchical page creation
-  - [ ] 4.1 Create HierarchicalPageCreator class
+- [x] 4. Implement hierarchical page creation
+  - [x] 4.1 Create HierarchicalPageCreator class
     - Implement folder page creation with embedded database
     - Add document page creation as child pages
     - Return both page_id and database_id for folders
     - _Requirements: 1.1, 1.2, 3.1, 3.5_
   
-  - [ ] 4.2 Create FolderPageResult dataclass
+  - [x] 4.2 Create FolderPageResult dataclass
     - Store page_id, database_id, and page_title for created folders
     - _Requirements: 1.1, 1.2_
 

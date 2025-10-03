@@ -10,6 +10,7 @@ from .error_handler import ErrorHandler, ErrorCategory
 from .progress_tracker import ProgressTracker
 from .root_page_manager import RootPageManager
 from .embedded_database_creator import EmbeddedDatabaseCreator
+from .hierarchical_page_creator import HierarchicalPageCreator
 
 __all__ = [
     'FolderScanner',
@@ -22,5 +23,6 @@ __all__ = [
     'ErrorCategory',
     'ProgressTracker',
     'RootPageManager',
-    'EmbeddedDatabaseCreator'
+    'EmbeddedDatabaseCreator',
+    'HierarchicalPageCreator'
 ]
