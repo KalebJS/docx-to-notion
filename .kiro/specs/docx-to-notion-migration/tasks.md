@@ -211,15 +211,15 @@
     - Generate and return final MigrationReport
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 6.1, 6.5_
 
-- [ ] 13. Create command-line interface
-  - [ ] 13.1 Create CLI entry point
+- [-] 13. Create command-line interface
+  - [x] 13.1 Create CLI entry point
     - Write main.py with argument parser
     - Add arguments for source folder, config file path
     - Add optional arguments for batch size, retry limit
     - Parse command-line arguments
     - _Requirements: 8.1, 8.4_
   
-  - [ ] 13.2 Implement CLI execution
+  - [-] 13.2 Implement CLI execution
     - Load configuration using ConfigManager
     - Validate configuration and fail fast if invalid
     - Create MigrationOrchestrator instance

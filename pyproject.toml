@@ -21,6 +21,9 @@ dev = [
     "ruff>=0.1.0",
 ]
 
+[project.scripts]
+docx-to-notion = "docx_to_notion.main:main"
+
 [tool.black]
 line-length = 120
 target-version = ['py313']
