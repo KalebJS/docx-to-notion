@@ -58,13 +58,13 @@
     - Handle Last Modified dates from file system
     - _Requirements: 2.3, 2.4, 4.2, 4.3_
 
-- [ ] 6. Enhance file system models for hierarchy tracking
-  - [ ] 6.1 Update FileNode dataclass
+- [x] 6. Enhance file system models for hierarchy tracking
+  - [x] 6.1 Update FileNode dataclass
     - Add notion_page_id, database_id, and last_modified fields
     - Implement methods to track hierarchical relationships
     - _Requirements: 1.3, 1.4_
   
-  - [ ] 6.2 Enhance HierarchyTree class
+  - [x] 6.2 Enhance HierarchyTree class
     - Add database_map for tracking folder database IDs
     - Implement get_folder_processing_order for parent-first processing
     - Add get_parent_database_id method for entry creation
