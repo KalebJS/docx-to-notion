@@ -5,7 +5,7 @@ from notion_client import Client
 
 from ..models.config import HierarchicalConfig
 from ..models.file_system import FileNode, HierarchyTree
-from ..models.tracking import MigrationReport
+from ..models.tracking import HierarchicalMigrationReport
 from .folder_scanner import FolderScanner
 from .hierarchy_mapper import HierarchyMapper
 from .docx_converter import DocxToMarkdownConverter
@@ -14,7 +14,7 @@ from .root_page_manager import RootPageManager
 from .hierarchical_page_creator import HierarchicalPageCreator
 from .embedded_database_creator import EmbeddedDatabaseCreator
 from .database_entry_manager import DatabaseEntryManager
-from .progress_tracker import ProgressTracker
+from .progress_tracker import HierarchicalProgressTracker
 from .error_handler import ErrorHandler
 from .rate_limiter import RateLimiter
 
@@ -81,7 +81,7 @@ class HierarchicalMigrationOrchestrator:
         logger.info(f"HierarchicalMigrationOrchestrator initialized for source: {config.source_folder}")
         logger.info(f"Root page ID: {config.root_page_id}")
 
-    def run(self) -> MigrationReport:
+    def run(self) -> HierarchicalMigrationReport:
         """Execute the complete hierarchical migration pipeline.
         
         Orchestrates the entire migration process:
@@ -92,7 +92,7 @@ class HierarchicalMigrationOrchestrator:
         5. Generate final migration report
         
         Returns:
-            MigrationReport with statistics and results
+            HierarchicalMigrationReport with statistics and results
             
         Raises:
             Exception: If a critical error occurs that should abort migration
@@ -115,13 +115,18 @@ class HierarchicalMigrationOrchestrator:
             
             if total_files == 0:
                 logger.warning("No DOCX files found in source folder")
-                return MigrationReport(
-                    total_files=0,
-                    successful=0,
-                    failed=0,
-                    skipped=0,
+                return HierarchicalMigrationReport(
+                    total_folders=0,
+                    total_documents=0,
+                    folders_created=0,
+                    documents_processed=0,
+                    databases_created=0,
+                    database_entries_added=0,
+                    successful_documents=0,
+                    failed_documents=0,
                     failed_files=[],
-                    duration_seconds=0.0
+                    duration_seconds=0.0,
+                    root_page_url=f"https://notion.so/{self.config.root_page_id.replace('-', '')}"
                 )
             
             # Step 3: Build hierarchy tree
@@ -129,12 +134,18 @@ class HierarchicalMigrationOrchestrator:
             mapper = HierarchyMapper(file_nodes)
             hierarchy = mapper.build_hierarchy()
             
-            # Step 4: Initialize progress tracker
-            progress_tracker = ProgressTracker(total_files=total_files)
+            # Step 4: Initialize hierarchical progress tracker
+            folders = hierarchy.get_folder_processing_order()
+            total_folders = len(folders)
+            progress_tracker = HierarchicalProgressTracker(
+                total_folders=total_folders,
+                total_documents=total_files,
+                root_page_id=self.config.root_page_id
+            )
             
             # Step 5: Process folder hierarchy (parent-first)
             logger.info("Processing folder hierarchy")
-            self._process_folder_hierarchy(hierarchy, root_database_id)
+            self._process_folder_hierarchy(hierarchy, root_database_id, progress_tracker)
             
             # Step 6: Process documents
             logger.info("Processing documents")
@@ -142,17 +153,22 @@ class HierarchicalMigrationOrchestrator:
             
             # Step 7: Generate final report
             logger.info("Migration processing complete, generating report")
-            report = progress_tracker.generate_report()
+            report = progress_tracker.generate_hierarchical_report()
             
             # Log summary
             logger.info("=" * 60)
-            logger.info("Migration Summary")
+            logger.info("Hierarchical Migration Summary")
             logger.info("=" * 60)
-            logger.info(f"Total files: {report.total_files}")
-            logger.info(f"Successful: {report.successful}")
-            logger.info(f"Failed: {report.failed}")
-            logger.info(f"Skipped: {report.skipped}")
+            logger.info(f"Total folders: {report.total_folders}")
+            logger.info(f"Total documents: {report.total_documents}")
+            logger.info(f"Folders created: {report.folders_created}")
+            logger.info(f"Databases created: {report.databases_created}")
+            logger.info(f"Database entries added: {report.database_entries_added}")
+            logger.info(f"Documents processed: {report.documents_processed}")
+            logger.info(f"Successful documents: {report.successful_documents}")
+            logger.info(f"Failed documents: {report.failed_documents}")
             logger.info(f"Duration: {report.duration_seconds:.2f} seconds")
+            logger.info(f"Root page URL: {report.root_page_url}")
             
             if report.failed_files:
                 logger.info("Failed files:")
@@ -203,7 +219,7 @@ class HierarchicalMigrationOrchestrator:
         logger.info(f"Root page setup complete. Database ID: {root_database_id}")
         return root_database_id
 
-    def _process_folder_hierarchy(self, hierarchy: HierarchyTree, root_database_id: str) -> None:
+    def _process_folder_hierarchy(self, hierarchy: HierarchyTree, root_database_id: str, progress_tracker: HierarchicalProgressTracker) -> None:
         """Process folders in parent-first order.
         
         Creates folder pages with embedded databases for each folder in the hierarchy,
@@ -213,6 +229,7 @@ class HierarchicalMigrationOrchestrator:
         Args:
             hierarchy: HierarchyTree containing the folder structure
             root_database_id: Database ID of the root page database
+            progress_tracker: HierarchicalProgressTracker for logging progress
             
         Raises:
             Exception: If critical folder creation fails
@@ -225,7 +242,8 @@ class HierarchicalMigrationOrchestrator:
         
         for folder_node in folders:
             try:
-                logger.info(f"Processing folder: {folder_node.name} (depth: {folder_node.depth})")
+                # Log folder creation start
+                progress_tracker.log_folder_creation_start(folder_node.path, folder_node.name)
                 
                 # Determine parent page ID
                 parent_page_id = self._get_parent_page_id(folder_node, hierarchy)
@@ -241,7 +259,11 @@ class HierarchicalMigrationOrchestrator:
                 folder_node.database_id = folder_result.database_id
                 hierarchy.set_folder_database_id(folder_node.path, folder_result.database_id)
                 
-                logger.info(f"Folder page created: {folder_node.name} (Page: {folder_result.page_id}, DB: {folder_result.database_id})")
+                # Log successful folder page creation
+                progress_tracker.log_folder_page_created(folder_node.path, folder_node.name, folder_result.page_id)
+                
+                # Log successful database creation
+                progress_tracker.log_database_created(folder_node.path, folder_node.name, folder_result.database_id)
                 
                 # Add folder entry to parent database (if not root level)
                 if folder_node.parent_path is not None:
@@ -254,16 +276,21 @@ class HierarchicalMigrationOrchestrator:
                             folder_page_id=folder_result.page_id,
                             last_modified=folder_node.last_modified
                         )
+                        
+                        # Log database entry addition
+                        parent_folder_path = folder_node.parent_path or "root"
+                        progress_tracker.log_database_entry_added(parent_folder_path, folder_node.name, "Folder")
+                        
                         logger.info(f"Added folder entry {entry_id} to parent database {parent_database_id}")
                     else:
                         logger.warning(f"Could not find parent database for folder: {folder_node.name}")
                 
             except Exception as e:
-                logger.error(f"Failed to process folder {folder_node.name}: {e}")
+                progress_tracker.log_folder_error(folder_node.path, folder_node.name, str(e))
                 # Continue processing other folders even if one fails
                 continue
 
-    def _process_documents(self, hierarchy: HierarchyTree, progress_tracker: ProgressTracker) -> None:
+    def _process_documents(self, hierarchy: HierarchyTree, progress_tracker: HierarchicalProgressTracker) -> None:
         """Process DOCX files and add to parent databases.
         
         Converts each DOCX file to Notion blocks, creates document pages,
@@ -271,7 +298,7 @@ class HierarchicalMigrationOrchestrator:
         
         Args:
             hierarchy: HierarchyTree containing the document nodes
-            progress_tracker: ProgressTracker for logging progress and errors
+            progress_tracker: HierarchicalProgressTracker for logging progress and errors
         """
         logger.info("Processing documents")
         
@@ -281,10 +308,8 @@ class HierarchicalMigrationOrchestrator:
         
         for doc_node in documents:
             try:
-                logger.info(f"Processing document: {doc_node.name}")
-                
-                # Update progress
-                progress_tracker.update(doc_node.name, "converting")
+                # Log document processing start
+                progress_tracker.log_document_processing_start(doc_node.name)
                 
                 # Convert DOCX to Markdown
                 conversion_result = self.converter.convert(doc_node.path)
@@ -297,7 +322,7 @@ class HierarchicalMigrationOrchestrator:
                     )
                     
                     if error_action.action == "skip":
-                        progress_tracker.log_error(doc_node.name, error_action.message)
+                        progress_tracker.log_document_error(doc_node.name, error_action.message)
                         continue
                 
                 # Transform Markdown to Notion blocks
@@ -325,18 +350,21 @@ class HierarchicalMigrationOrchestrator:
                         status="Processed",
                         last_modified=doc_node.last_modified
                     )
+                    
+                    # Log database entry addition
+                    parent_folder_path = doc_node.parent_path or "root"
+                    progress_tracker.log_database_entry_added(parent_folder_path, doc_node.name, "Document")
+                    
                     logger.info(f"Added document entry {entry_id} to database {parent_database_id}")
                 else:
                     logger.warning(f"Could not find parent database for document: {doc_node.name}")
                 
                 # Log success
-                page_url = f"https://notion.so/{doc_page_id.replace('-', '')}"
-                progress_tracker.log_success(doc_node.name, page_url)
-                logger.info(f"Successfully processed document: {doc_node.name}")
+                progress_tracker.log_document_success(doc_node.name, doc_page_id)
                 
             except Exception as e:
                 logger.error(f"Failed to process document {doc_node.name}: {e}")
-                progress_tracker.log_error(doc_node.name, str(e))
+                progress_tracker.log_document_error(doc_node.name, str(e))
                 continue
 
     def _get_parent_page_id(self, node: FileNode, hierarchy: HierarchyTree) -> str:
