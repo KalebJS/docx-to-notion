@@ -5,5 +5,13 @@ from .hierarchy_mapper import HierarchyMapper
 from .docx_converter import DocxToMarkdownConverter
 from .markdown_transformer import MarkdownToNotionTransformer
 from .rate_limiter import RateLimiter
+from .notion_page_creator import NotionPageCreator
 
-__all__ = ['FolderScanner', 'HierarchyMapper', 'DocxToMarkdownConverter', 'MarkdownToNotionTransformer', 'RateLimiter']
+__all__ = [
+    'FolderScanner',
+    'HierarchyMapper',
+    'DocxToMarkdownConverter',
+    'MarkdownToNotionTransformer',
+    'RateLimiter',
+    'NotionPageCreator'
+]
