@@ -1,8 +1,12 @@
 """Rate limiter for Notion API calls."""
 
+import logging
 import time
 from collections import deque
 from typing import Deque
+
+
+logger = logging.getLogger(__name__)
 
 
 class RateLimiter:
@@ -22,6 +26,7 @@ class RateLimiter:
         self.max_calls = max_calls
         self.window_seconds = window_seconds
         self.request_timestamps: Deque[float] = deque()
+        logger.info(f"RateLimiter initialized: {max_calls} calls per {window_seconds}s")
 
     def acquire(self) -> None:
         """Block until a request slot is available.
@@ -41,6 +46,7 @@ class RateLimiter:
             oldest_timestamp = self.request_timestamps[0]
             wait_time = oldest_timestamp + self.window_seconds - current_time
             if wait_time > 0:
+                logger.warning(f"Rate limit reached. Waiting {wait_time:.2f}s")
                 time.sleep(wait_time)
                 # Remove expired timestamps again after sleeping
                 self._remove_expired_timestamps(time.time())
@@ -79,6 +85,7 @@ class RateLimiter:
             retry_after: Number of seconds to wait (from Retry-After header)
         """
         if retry_after > 0:
+            logger.warning(f"Handling 429 rate limit error. Waiting {retry_after}s")
             time.sleep(retry_after)
     
     def get_remaining_quota(self) -> int:

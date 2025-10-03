@@ -1,8 +1,12 @@
 """Progress tracking for migration operations."""
 
+import logging
 import time
 from typing import List, Tuple
 from ..models.tracking import MigrationReport
+
+
+logger = logging.getLogger(__name__)
 
 
 class ProgressTracker:
@@ -34,7 +38,9 @@ class ProgressTracker:
             status: Current status of the file
         """
         self.processed += 1
-        print(f"Processing {self.processed}/{self.total_files}: {file_name} - {status}")
+        progress_msg = f"Processing {self.processed}/{self.total_files}: {file_name} - {status}"
+        print(progress_msg)
+        logger.info(progress_msg)
     
     def log_success(self, file_name: str, page_url: str) -> None:
         """Log successful conversion.
@@ -44,7 +50,9 @@ class ProgressTracker:
             page_url: URL of the created Notion page
         """
         self.successful += 1
-        print(f"✓ Success: {file_name} -> {page_url}")
+        success_msg = f"Success: {file_name} -> {page_url}"
+        print(f"✓ {success_msg}")
+        logger.info(success_msg)
     
     def log_error(self, file_name: str, error: str) -> None:
         """Log conversion error.
@@ -55,7 +63,9 @@ class ProgressTracker:
         """
         self.failed += 1
         self.failed_files.append((file_name, error))
-        print(f"✗ Error: {file_name} - {error}")
+        error_msg = f"Error: {file_name} - {error}"
+        print(f"✗ {error_msg}")
+        logger.error(f"File processing failed: {file_name}", extra={"error": error})
 
     def generate_report(self) -> MigrationReport:
         """Generate final migration report.

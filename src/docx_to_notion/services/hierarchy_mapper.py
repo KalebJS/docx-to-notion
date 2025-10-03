@@ -1,9 +1,13 @@
 """Service for mapping flat file lists to hierarchical tree structures."""
 
+import logging
 from typing import List
 from collections import deque
 
 from ..models.file_system import FileNode, TreeNode, HierarchyTree
+
+
+logger = logging.getLogger(__name__)
 
 
 class HierarchyMapper:
@@ -31,6 +35,8 @@ class HierarchyMapper:
         Returns:
             HierarchyTree with root nodes and complete node_map
         """
+        logger.info(f"Building hierarchy from {len(self.file_nodes)} file nodes")
+        
         # Create TreeNode for each FileNode
         node_map = {}
         for file_node in self.file_nodes:
@@ -50,9 +56,12 @@ class HierarchyMapper:
                 parent_node = node_map.get(file_node.parent_path)
                 if parent_node:
                     parent_node.children.append(tree_node)
+                else:
+                    logger.warning(f"Parent node not found for: {file_node.path}")
         
         # Create and store the hierarchy tree
         self.hierarchy_tree = HierarchyTree(root=root_nodes, node_map=node_map)
+        logger.info(f"Hierarchy built with {len(root_nodes)} root nodes")
         return self.hierarchy_tree
 
     def get_processing_order(self) -> List[FileNode]:
@@ -68,8 +77,10 @@ class HierarchyMapper:
             ValueError: If build_hierarchy() hasn't been called yet
         """
         if self.hierarchy_tree is None:
+            logger.error("get_processing_order() called before build_hierarchy()")
             raise ValueError("Must call build_hierarchy() before get_processing_order()")
         
+        logger.info("Generating processing order (breadth-first)")
         processing_order = []
         queue = deque(self.hierarchy_tree.root)
         
@@ -83,4 +94,5 @@ class HierarchyMapper:
             for child in tree_node.children:
                 queue.append(child)
         
+        logger.info(f"Processing order generated: {len(processing_order)} nodes")
         return processing_order

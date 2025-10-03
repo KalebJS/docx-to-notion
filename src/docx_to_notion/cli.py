@@ -1,12 +1,17 @@
 """CLI execution logic for DOCX to Notion migration."""
 
 import argparse
+import logging
 import sys
 from pathlib import Path
 
 from docx_to_notion.utils.config_manager import ConfigManager
+from docx_to_notion.utils.logger import setup_logging
 from docx_to_notion.orchestrator import MigrationOrchestrator
 from docx_to_notion.models.tracking import MigrationReport
+
+
+logger = logging.getLogger(__name__)
 
 
 def run_migration(args: argparse.Namespace) -> int:
@@ -43,16 +48,35 @@ def run_migration(args: argparse.Namespace) -> int:
         print("Validating configuration...")
         if not config_manager.validate_config(config):
             print("Error: Invalid configuration", file=sys.stderr)
+            logger.error("Configuration validation failed")
             return 1
+        
+        # Setup logging after config is loaded
+        log_dir = Path(config.source_folder) / ".docx_to_notion_logs"
+        setup_logging(
+            log_level=config.log_level,
+            log_dir=str(log_dir)
+        )
+        
+        logger.info("=" * 60)
+        logger.info("DOCX to Notion Migration Tool - Starting")
+        logger.info("=" * 60)
+        logger.info(f"Configuration loaded from: {args.config if args.config else 'environment variables'}")
+        logger.info(f"Source folder: {config.source_folder}")
+        logger.info(f"Batch size: {config.batch_size}")
+        logger.info(f"Retry limit: {config.retry_limit}")
+        logger.info(f"Log level: {config.log_level}")
         
         print(f"✓ Configuration loaded successfully")
         print(f"  Source folder: {config.source_folder}")
         print(f"  Batch size: {config.batch_size}")
         print(f"  Retry limit: {config.retry_limit}")
+        print(f"  Log level: {config.log_level}")
         print()
         
         # Create orchestrator
         print("Initializing migration orchestrator...")
+        logger.info("Initializing migration orchestrator")
         orchestrator = MigrationOrchestrator(config)
         print("✓ Orchestrator initialized")
         print()
@@ -60,12 +84,19 @@ def run_migration(args: argparse.Namespace) -> int:
         # Run migration
         print("Starting migration...")
         print("-" * 60)
+        logger.info("Starting migration process")
         report = orchestrator.run()
         print("-" * 60)
         print()
         
         # Display final report
         print_migration_report(report)
+        
+        # Log final status
+        if report.failed > 0:
+            logger.warning(f"Migration completed with {report.failed} errors")
+        else:
+            logger.info("Migration completed successfully")
         
         # Return appropriate exit code
         if report.failed > 0:
@@ -82,11 +113,13 @@ def run_migration(args: argparse.Namespace) -> int:
         print()
         print("Migration interrupted by user")
         print("Note: Partial progress has been saved to Notion")
+        logger.warning("Migration interrupted by user (KeyboardInterrupt)")
         return 130  # Standard exit code for SIGINT
         
     except Exception as e:
         print()
         print(f"Error: Migration failed: {e}", file=sys.stderr)
+        logger.error(f"Migration failed with exception: {e}", exc_info=True)
         import traceback
         traceback.print_exc()
         return 1

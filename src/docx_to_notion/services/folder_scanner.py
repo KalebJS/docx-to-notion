@@ -1,10 +1,14 @@
 """Folder scanning service for discovering DOCX files in directory hierarchies."""
 
+import logging
 import os
 from typing import List
 from pathlib import Path
 
 from ..models.file_system import FileNode
+
+
+logger = logging.getLogger(__name__)
 
 
 class FolderScanner:
@@ -27,13 +31,16 @@ class FolderScanner:
         self.root_path = os.path.abspath(root_path)
         
         if not os.path.exists(self.root_path):
+            logger.error(f"Root path does not exist: {root_path}")
             raise ValueError(f"Root path does not exist: {root_path}")
         
         if not os.path.isdir(self.root_path):
+            logger.error(f"Root path is not a directory: {root_path}")
             raise ValueError(f"Root path is not a directory: {root_path}")
         
         self._file_nodes: List[FileNode] = []
         self._docx_count: int = 0
+        logger.info(f"FolderScanner initialized with root path: {root_path}")
     
     def scan(self) -> List[FileNode]:
         """Recursively scan folder structure and return file nodes.
@@ -45,6 +52,7 @@ class FolderScanner:
         Returns:
             List of FileNode objects representing the complete hierarchy
         """
+        logger.info(f"Starting folder scan: {self.root_path}")
         self._file_nodes = []
         self._docx_count = 0
         
@@ -100,6 +108,7 @@ class FolderScanner:
                     self._file_nodes.append(file_node)
                     self._docx_count += 1
         
+        logger.info(f"Scan complete: Found {len(self._file_nodes)} nodes ({self._docx_count} DOCX files)")
         return self._file_nodes
     
     def get_total_file_count(self) -> int:

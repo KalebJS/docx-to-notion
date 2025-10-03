@@ -1,6 +1,7 @@
 """Configuration management for the DOCX to Notion migration tool."""
 
 import json
+import logging
 import os
 from pathlib import Path
 from typing import Any
@@ -8,6 +9,9 @@ from typing import Any
 from dotenv import load_dotenv
 
 from ..models import Config
+
+
+logger = logging.getLogger(__name__)
 
 
 class ConfigurationError(Exception):
@@ -49,6 +53,8 @@ class ConfigManager:
         Raises:
             ConfigurationError: If required fields are missing or invalid
         """
+        logger.info("Loading configuration")
+        
         # Start with environment variables
         config_data: dict[str, Any] = {
             "notion_token": os.getenv("NOTION_SECRET", ""),
@@ -61,17 +67,23 @@ class ConfigManager:
             "log_level": os.getenv("LOG_LEVEL", "INFO"),
         }
         
+        logger.debug("Configuration loaded from environment variables")
+        
         # Override with config file if provided
         if self.config_path:
             try:
+                logger.info(f"Loading configuration from file: {self.config_path}")
                 with open(self.config_path, "r") as f:
                     file_config: dict[str, Any] = json.load(f)
                     config_data.update(file_config)
+                logger.debug(f"Configuration file loaded successfully")
             except FileNotFoundError:
+                logger.error(f"Configuration file not found: {self.config_path}")
                 raise ConfigurationError(
                     f"Configuration file not found: {self.config_path}"
                 )
             except json.JSONDecodeError as e:
+                logger.error(f"Invalid JSON in configuration file: {e}")
                 raise ConfigurationError(
                     f"Invalid JSON in configuration file: {e}"
                 )
@@ -80,11 +92,13 @@ class ConfigManager:
         try:
             self._config = Config(**config_data)
         except TypeError as e:
+            logger.error(f"Invalid configuration data: {e}")
             raise ConfigurationError(f"Invalid configuration data: {e}")
         
         # Validate the configuration
         _ = self.validate_config(self._config)
         
+        logger.info("Configuration loaded and validated successfully")
         return self._config
     
     def validate_config(self, config: Config) -> bool:
@@ -99,6 +113,7 @@ class ConfigManager:
         Raises:
             ConfigurationError: If validation fails with specific error message
         """
+        logger.debug("Validating configuration")
         errors = []
         
         # Check required fields
@@ -172,8 +187,10 @@ class ConfigManager:
             error_message = "Configuration validation failed:\n" + "\n".join(
                 f"  - {error}" for error in errors
             )
+            logger.error(error_message)
             raise ConfigurationError(error_message)
         
+        logger.debug("Configuration validation passed")
         return True
     
     def get_notion_token(self) -> str:
