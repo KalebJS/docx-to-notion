@@ -95,20 +95,20 @@
     - Log warnings for potentially problematic blocks
     - _Requirements: 3.4, 3.5_
 
-- [ ] 8. Implement rate limiting
-  - [ ] 8.1 Create RateLimiter class
+- [x] 8. Implement rate limiting
+  - [x] 8.1 Create RateLimiter class
     - Implement __init__ with configurable max_calls and window_seconds
     - Use sliding window algorithm to track API calls over time
     - Store timestamps of recent requests in a deque
     - _Requirements: 5.1, 5.2_
   
-  - [ ] 8.2 Implement rate limit enforcement
+  - [x] 8.2 Implement rate limit enforcement
     - Write acquire() method that blocks until request slot is available
     - Remove expired timestamps from tracking window
     - Sleep if necessary to stay under rate limit (2 requests per second)
     - _Requirements: 5.1, 5.2_
   
-  - [ ] 8.3 Handle rate limit errors
+  - [x] 8.3 Handle rate limit errors
     - Write handle_rate_limit_error() to process 429 responses
     - Respect Retry-After header value from API
     - Implement exponential backoff for retries
