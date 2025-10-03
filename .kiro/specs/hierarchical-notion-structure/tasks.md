@@ -22,19 +22,19 @@
     - Configure database with standard schema (Name, Type, Last Modified, Status)
     - _Requirements: 5.4, 6.2_
 
-- [-] 3. Create embedded database management system
-  - [ ] 3.1 Implement EmbeddedDatabaseCreator class
+- [x] 3. Create embedded database management system
+  - [x] 3.1 Implement EmbeddedDatabaseCreator class
     - Create inline databases using is_inline=true parameter
     - Implement standard database schema with consistent properties
     - Add default view creation sorted by Type then Name
     - _Requirements: 2.1, 2.2, 2.5, 6.1, 6.2, 6.5_
   
-  - [ ] 3.2 Create DatabaseSchema dataclass
+  - [x] 3.2 Create DatabaseSchema dataclass
     - Define standard properties: Name (title), Type (select), Last Modified (date), Status (select)
     - Configure select options for Type (Folder, Document) and Status (Processed, Failed, Skipped)
     - _Requirements: 6.2, 6.3, 6.4_
 
-- [ ] 4. Implement hierarchical page creation
+- [-] 4. Implement hierarchical page creation
   - [ ] 4.1 Create HierarchicalPageCreator class
     - Implement folder page creation with embedded database
     - Add document page creation as child pages

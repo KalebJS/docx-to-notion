@@ -9,6 +9,7 @@ from .notion_page_creator import NotionPageCreator
 from .error_handler import ErrorHandler, ErrorCategory
 from .progress_tracker import ProgressTracker
 from .root_page_manager import RootPageManager
+from .embedded_database_creator import EmbeddedDatabaseCreator
 
 __all__ = [
     'FolderScanner',
@@ -20,5 +21,6 @@ __all__ = [
     'ErrorHandler',
     'ErrorCategory',
     'ProgressTracker',
-    'RootPageManager'
+    'RootPageManager',
+    'EmbeddedDatabaseCreator'
 ]
