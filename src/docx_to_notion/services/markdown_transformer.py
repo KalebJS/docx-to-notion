@@ -42,6 +42,9 @@ class MarkdownToNotionTransformer:
             # Convert Markdown to Notion blocks using md2notionpage
             blocks = parse_markdown_to_notion_blocks(markdown)
             
+            # Post-process blocks to fix API limitations
+            blocks = self._post_process_blocks(blocks)
+            
             # Validate the generated blocks
             if not self.validate_blocks(blocks):
                 logger.warning("Block validation found issues, but continuing with generated blocks")
@@ -54,6 +57,70 @@ class MarkdownToNotionTransformer:
             logger.error(error_msg, exc_info=True)
             # Return empty list instead of raising to allow graceful degradation
             return []
+    
+    def _post_process_blocks(self, blocks: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Post-process blocks to fix Notion API limitations.
+        
+        Handles:
+        - Rich text arrays exceeding 100 elements (splits into multiple blocks)
+        - Invalid image URLs (filters them out)
+        
+        Args:
+            blocks: List of block dictionaries
+            
+        Returns:
+            Processed list of blocks
+        """
+        processed_blocks = []
+        
+        for block in blocks:
+            if not isinstance(block, dict):
+                processed_blocks.append(block)
+                continue
+            
+            block_type = block.get('type')
+            
+            # Filter out image blocks with invalid URLs
+            if block_type == 'image':
+                image_data = block.get('image', {})
+                if image_data.get('type') == 'external':
+                    url = image_data.get('external', {}).get('url', '')
+                    # Check if URL is a placeholder (starts with '[Image:')
+                    if url.startswith('[Image:'):
+                        logger.warning(f"Skipping image block with invalid URL: {url}")
+                        continue
+            
+            # Handle rich_text arrays that exceed 100 elements
+            if block_type in ['paragraph', 'heading_1', 'heading_2', 'heading_3', 
+                             'bulleted_list_item', 'numbered_list_item', 'code']:
+                content = block.get(block_type, {})
+                rich_text = content.get('rich_text', [])
+                
+                # Notion API limit: max 100 rich_text elements per block
+                if len(rich_text) > 100:
+                    logger.warning(f"Block has {len(rich_text)} rich_text elements, splitting into multiple blocks")
+                    
+                    # Split into chunks of 100
+                    for i in range(0, len(rich_text), 100):
+                        chunk = rich_text[i:i + 100]
+                        new_block = {
+                            'object': block.get('object', 'block'),
+                            'type': block_type,
+                            block_type: {
+                                **content,
+                                'rich_text': chunk
+                            }
+                        }
+                        processed_blocks.append(new_block)
+                    continue
+            
+            # Keep block as-is if no processing needed
+            processed_blocks.append(block)
+        
+        if len(processed_blocks) != len(blocks):
+            logger.info(f"Post-processing: {len(blocks)} blocks -> {len(processed_blocks)} blocks")
+        
+        return processed_blocks
     
     def validate_blocks(self, blocks: list[dict[str, Any]]) -> bool:
         """Validate that blocks conform to Notion API block structure.

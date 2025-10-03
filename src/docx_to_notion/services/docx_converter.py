@@ -53,6 +53,12 @@ class DocxToMarkdownConverter:
             # Extract images from the DOCX file
             images = self.extract_images(docx_path)
             
+            # Strip image references from markdown since we can't host them
+            # This prevents invalid image URL errors in Notion
+            if images:
+                logger.info(f"Stripping {len(images)} image references from markdown (no external hosting configured)")
+                markdown_content = self._strip_image_references(markdown_content)
+            
             logger.info(f"Successfully converted {docx_path} to Markdown")
             logger.debug(f"Extracted {len(images)} images from {docx_path}")
             
@@ -72,6 +78,24 @@ class DocxToMarkdownConverter:
                 success=False,
                 error_message=error_msg
             )
+    
+    def _strip_image_references(self, markdown: str) -> str:
+        """Strip image references from markdown content.
+        
+        Removes markdown image syntax like ![alt](url) since we can't
+        host images externally without additional configuration.
+        
+        Args:
+            markdown: Markdown content with potential image references
+            
+        Returns:
+            Markdown content with image references removed
+        """
+        import re
+        # Remove markdown image syntax: ![alt text](image_url)
+        # This regex matches ![anything](anything)
+        cleaned = re.sub(r'!\[([^\]]*)\]\([^\)]+\)', r'[Image: \1]', markdown)
+        return cleaned
     
     def extract_images(self, docx_path: str) -> list[ImageData]:
         """Extract images from a DOCX file.

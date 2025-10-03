@@ -98,10 +98,12 @@ class FolderScanner:
                 if filename.lower().endswith('.docx') and not filename.startswith('~$'):
                     # Skip temporary Word files (start with ~$)
                     file_path = os.path.join(current_path, filename)
+                    # Files in root folder should have parent_path=None
+                    file_parent_path = None if current_path == self.root_path else current_path
                     file_node = FileNode(
                         path=file_path,
                         name=filename,
-                        parent_path=current_path,
+                        parent_path=file_parent_path,
                         depth=file_depth,
                         is_folder=False
                     )

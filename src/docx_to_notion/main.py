@@ -13,23 +13,26 @@ def create_parser() -> argparse.ArgumentParser:
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
-  # Basic usage with environment variables
+  # Basic usage with environment variables (SOURCE_FOLDER in .env)
+  docx-to-notion
+
+  # Override source folder from command line
   docx-to-notion --source /path/to/docs
 
   # With config file
   docx-to-notion --source /path/to/docs --config config.json
 
   # With custom batch size and retry limit
-  docx-to-notion --source /path/to/docs --batch-size 20 --retry-limit 5
+  docx-to-notion --batch-size 20 --retry-limit 5
         """,
     )
 
-    # Required arguments
+    # Optional arguments (can be provided via environment variables)
     parser.add_argument(
         "--source",
         type=str,
-        required=True,
-        help="Path to the source folder containing DOCX files",
+        default=None,
+        help="Path to the source folder containing DOCX files (can also be set via SOURCE_FOLDER env var)",
     )
 
     # Optional arguments
@@ -59,6 +62,19 @@ Examples:
 
 def validate_arguments(args: argparse.Namespace) -> None:
     """Validate parsed arguments."""
+    import os
+    from dotenv import load_dotenv
+    
+    # Load environment variables
+    load_dotenv()
+    
+    # If source not provided via CLI, try to get from environment
+    if not args.source:
+        args.source = os.getenv("SOURCE_FOLDER")
+        if not args.source:
+            print("Error: Source folder must be provided via --source argument or SOURCE_FOLDER environment variable", file=sys.stderr)
+            sys.exit(1)
+    
     # Check if source folder exists
     source_path = Path(args.source)
     if not source_path.exists():

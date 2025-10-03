@@ -116,9 +116,32 @@ class NotionPageCreator:
     def _add_blocks_to_page(self, page_id: str, blocks: List[Dict]) -> None:
         """Add blocks to an existing page.
         
+        Notion API limits blocks to 100 per request, so this method
+        chunks large block lists into multiple requests.
+        
         Args:
             page_id: ID of the page to add blocks to
             blocks: List of Notion block dictionaries
+        """
+        # Notion API limit: max 100 blocks per request
+        BLOCK_CHUNK_SIZE = 100
+        
+        # Split blocks into chunks if needed
+        if len(blocks) <= BLOCK_CHUNK_SIZE:
+            self._add_block_chunk(page_id, blocks)
+        else:
+            logger.info(f"Splitting {len(blocks)} blocks into chunks of {BLOCK_CHUNK_SIZE}")
+            for i in range(0, len(blocks), BLOCK_CHUNK_SIZE):
+                chunk = blocks[i:i + BLOCK_CHUNK_SIZE]
+                logger.debug(f"Adding chunk {i//BLOCK_CHUNK_SIZE + 1} ({len(chunk)} blocks)")
+                self._add_block_chunk(page_id, chunk)
+    
+    def _add_block_chunk(self, page_id: str, blocks: List[Dict]) -> None:
+        """Add a chunk of blocks to a page (internal helper).
+        
+        Args:
+            page_id: ID of the page to add blocks to
+            blocks: List of Notion block dictionaries (max 100)
         """
         # Use rate limiter before making API call
         self.rate_limiter.acquire()
