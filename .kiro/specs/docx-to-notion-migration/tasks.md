@@ -52,8 +52,8 @@
     - Implement get_total_file_count() to count DOCX files
     - _Requirements: 1.1, 1.2, 1.3, 1.4_
 
-- [ ] 5. Implement hierarchy mapping
-  - [ ] 5.1 Create HierarchyMapper class
+- [x] 5. Implement hierarchy mapping
+  - [x] 5.1 Create HierarchyMapper class
     - Implement __init__ to accept list of FileNodes
     - Write build_hierarchy() to construct tree structure from flat list
     - Create node_map dictionary for O(1) lookups by path
@@ -61,7 +61,7 @@
     - Identify root nodes (nodes with no parent)
     - _Requirements: 1.2, 1.3, 1.4_
   
-  - [ ] 5.2 Implement processing order generation
+  - [x] 5.2 Implement processing order generation
     - Write get_processing_order() using breadth-first traversal
     - Ensure parents appear before children in the list
     - Handle multiple root nodes if present
