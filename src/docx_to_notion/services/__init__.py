@@ -11,6 +11,7 @@ from .progress_tracker import ProgressTracker
 from .root_page_manager import RootPageManager
 from .embedded_database_creator import EmbeddedDatabaseCreator
 from .hierarchical_page_creator import HierarchicalPageCreator
+from .database_entry_manager import DatabaseEntryManager
 
 __all__ = [
     'FolderScanner',
@@ -24,5 +25,6 @@ __all__ = [
     'ProgressTracker',
     'RootPageManager',
     'EmbeddedDatabaseCreator',
-    'HierarchicalPageCreator'
+    'HierarchicalPageCreator',
+    'DatabaseEntryManager'
 ]

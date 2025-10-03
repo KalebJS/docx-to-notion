@@ -45,14 +45,14 @@
     - Store page_id, database_id, and page_title for created folders
     - _Requirements: 1.1, 1.2_
 
-- [ ] 5. Implement database entry management
-  - [ ] 5.1 Create DatabaseEntryManager class
+- [x] 5. Implement database entry management
+  - [x] 5.1 Create DatabaseEntryManager class
     - Add folder entries to parent databases with proper linking
     - Add document entries to parent databases with page links
     - Implement status updates for database entries
     - _Requirements: 2.3, 3.2, 4.1, 4.2, 4.3_
   
-  - [ ] 5.2 Implement entry linking functionality
+  - [x] 5.2 Implement entry linking functionality
     - Create database entries that link Name property to target pages
     - Set appropriate Type values (Folder/Document) and Status
     - Handle Last Modified dates from file system
