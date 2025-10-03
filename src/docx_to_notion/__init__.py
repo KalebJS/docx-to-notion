@@ -1,7 +1,7 @@
 """DOCX to Notion Migration Tool"""
 
-from .orchestrator import MigrationOrchestrator
+from .services.hierarchical_migration_orchestrator import HierarchicalMigrationOrchestrator
 
 __version__ = "0.1.0"
 
-__all__ = ["MigrationOrchestrator"]
+__all__ = ["HierarchicalMigrationOrchestrator"]

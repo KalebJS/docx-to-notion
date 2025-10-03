@@ -21,7 +21,11 @@ src/docx_to_notion/
 ├── services/                    # Core business logic
 │   ├── docx_converter.py       # DOCX → Markdown conversion
 │   ├── markdown_transformer.py # Markdown → Notion blocks
-│   ├── notion_page_creator.py  # Notion API page creation
+│   ├── hierarchical_migration_orchestrator.py  # Main orchestration logic
+│   ├── hierarchical_page_creator.py  # Hierarchical page creation
+│   ├── embedded_database_creator.py  # Embedded database creation
+│   ├── database_entry_manager.py     # Database entry management
+│   ├── root_page_manager.py     # Root page management
 │   ├── folder_scanner.py       # Recursive folder scanning
 │   ├── hierarchy_mapper.py     # Tree structure building
 │   ├── progress_tracker.py     # Progress and reporting
@@ -30,7 +34,6 @@ src/docx_to_notion/
 ├── utils/                       # Utilities
 │   ├── config_manager.py       # Config loading/validation
 │   └── logger.py               # Logging setup
-├── orchestrator.py              # Main orchestration logic
 ├── cli.py                       # CLI execution logic
 └── main.py                      # Entry point
 ```
@@ -52,17 +55,20 @@ src/docx_to_notion/
 
 - **Dependency Injection**: Services receive dependencies via constructor
 - **Separation of Concerns**: Each service has a single, well-defined responsibility
-- **Orchestration**: `MigrationOrchestrator` coordinates the pipeline without business logic
+- **Orchestration**: `HierarchicalMigrationOrchestrator` coordinates the pipeline without business logic
 - **Immutable Config**: Configuration is loaded once and passed through the system
 - **Breadth-First Processing**: Parent nodes processed before children to maintain hierarchy
 
 ## Processing Pipeline
 
-1. Scan folder structure → `FolderScanner`
-2. Build hierarchy tree → `HierarchyMapper`
-3. Get processing order (parent-first) → `HierarchyMapper`
-4. For each node:
-   - If folder: Create empty Notion page
-   - If file: Convert DOCX → Markdown → Notion blocks → Create page
-5. Track progress and errors → `ProgressTracker`
-6. Generate final report → `MigrationReport`
+1. Setup root page and create root database → `RootPageManager`
+2. Scan folder structure → `FolderScanner`
+3. Build hierarchy tree → `HierarchyMapper`
+4. Process folders in parent-first order → `HierarchicalPageCreator`
+   - Create folder pages with embedded databases
+   - Add folder entries to parent databases
+5. Process documents → `HierarchicalPageCreator` + `DatabaseEntryManager`
+   - Convert DOCX → Markdown → Notion blocks → Create document pages
+   - Add document entries to parent folder databases
+6. Track progress and errors → `HierarchicalProgressTracker`
+7. Generate final report → `HierarchicalMigrationReport`

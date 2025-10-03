@@ -14,8 +14,11 @@ def create_parser() -> argparse.ArgumentParser:
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
-  # Basic usage with required root page ID
+  # Basic usage with root page ID and source folder
   docx-to-notion --root-page-id a1b2c3d4e5f6789012345678901234ab --source /path/to/docs
+
+  # Using environment variables (ROOT_PAGE_ID and SOURCE_FOLDER in .env file)
+  docx-to-notion
 
   # With config file
   docx-to-notion --root-page-id a1b2c3d4e5f6789012345678901234ab --source /path/to/docs --config config.json
@@ -28,15 +31,14 @@ Examples:
         """,
     )
 
-    # Required arguments
+    # Optional arguments (can be provided via environment variables)
     parser.add_argument(
         "--root-page-id",
         type=str,
-        required=True,
-        help="Notion page ID to use as the root of the hierarchy (required)",
+        default=None,
+        help="Notion page ID to use as the root of the hierarchy (can also be set via ROOT_PAGE_ID env var)",
     )
 
-    # Optional arguments (can be provided via environment variables)
     parser.add_argument(
         "--source",
         type=str,
@@ -111,6 +113,13 @@ def validate_arguments(args: argparse.Namespace) -> None:
     
     # Load environment variables
     load_dotenv()
+    
+    # If root page ID not provided via CLI, try to get from environment
+    if not args.root_page_id:
+        args.root_page_id = os.getenv("ROOT_PAGE_ID")
+        if not args.root_page_id:
+            print("Error: Root page ID must be provided via --root-page-id argument or ROOT_PAGE_ID environment variable", file=sys.stderr)
+            sys.exit(1)
     
     # Validate root page ID format
     if not _is_valid_notion_page_id(args.root_page_id):
