@@ -41,8 +41,8 @@
     - Write ErrorAction dataclass for error handling decisions
     - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5_
 
-- [-] 4. Implement folder scanning
-  - [ ] 4.1 Create FolderScanner class
+- [x] 4. Implement folder scanning
+  - [x] 4.1 Create FolderScanner class
     - Implement __init__ to accept root_path
     - Write scan() method using os.walk() to recursively traverse directories
     - Create FileNode for each folder encountered (is_folder=True)
