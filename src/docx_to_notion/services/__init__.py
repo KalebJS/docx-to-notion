@@ -3,5 +3,6 @@
 from .folder_scanner import FolderScanner
 from .hierarchy_mapper import HierarchyMapper
 from .docx_converter import DocxToMarkdownConverter
+from .markdown_transformer import MarkdownToNotionTransformer
 
-__all__ = ['FolderScanner', 'HierarchyMapper', 'DocxToMarkdownConverter']
+__all__ = ['FolderScanner', 'HierarchyMapper', 'DocxToMarkdownConverter', 'MarkdownToNotionTransformer']
