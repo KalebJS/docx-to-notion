@@ -2,5 +2,6 @@
 
 from .folder_scanner import FolderScanner
 from .hierarchy_mapper import HierarchyMapper
+from .docx_converter import DocxToMarkdownConverter
 
-__all__ = ['FolderScanner', 'HierarchyMapper']
+__all__ = ['FolderScanner', 'HierarchyMapper', 'DocxToMarkdownConverter']

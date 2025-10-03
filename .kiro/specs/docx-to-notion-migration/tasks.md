@@ -67,15 +67,15 @@
     - Handle multiple root nodes if present
     - _Requirements: 1.4, 1.5_
 
-- [ ] 6. Implement DOCX to Markdown conversion
-  - [ ] 6.1 Create DocxToMarkdownConverter class
+- [x] 6. Implement DOCX to Markdown conversion
+  - [x] 6.1 Create DocxToMarkdownConverter class
     - Implement __init__ to initialize MarkItDown converter
     - Write convert() method to convert DOCX file to Markdown
     - Handle conversion errors and return ConversionResult with success flag
     - Extract text content from conversion result
     - _Requirements: 2.1, 2.2, 2.4_
   
-  - [ ] 6.2 Implement image extraction
+  - [x] 6.2 Implement image extraction
     - Write extract_images() method to get images from DOCX
     - Create ImageData objects for each extracted image
     - Handle cases where no images are present
