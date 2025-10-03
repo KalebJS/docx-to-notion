@@ -8,7 +8,7 @@ from typing import Any
 
 from dotenv import load_dotenv
 
-from ..models import Config
+from ..models import Config, HierarchicalConfig
 
 
 logger = logging.getLogger(__name__)
@@ -26,9 +26,14 @@ class ConfigManager:
     1. Environment variables
     2. Config file (if provided)
     
-    Required fields:
+    Required fields for legacy Config:
     - notion_token (or NOTION_SECRET env var)
     - database_id (or NOTION_DATABASE_ID env var)
+    - source_folder (or SOURCE_FOLDER env var)
+    
+    Required fields for HierarchicalConfig:
+    - notion_token (or NOTION_SECRET env var)
+    - root_page_id (or ROOT_PAGE_ID env var)
     - source_folder (or SOURCE_FOLDER env var)
     """
     
@@ -40,6 +45,7 @@ class ConfigManager:
         """
         self.config_path: str | None = config_path
         self._config: Config | None = None
+        self._hierarchical_config: HierarchicalConfig | None = None
         
         # Load environment variables from .env file if present
         _ = load_dotenv()
@@ -100,6 +106,80 @@ class ConfigManager:
         
         logger.info("Configuration loaded and validated successfully")
         return self._config
+    
+    def load_hierarchical_config(self) -> HierarchicalConfig:
+        """Load hierarchical configuration from environment variables and optional config file.
+        
+        Returns:
+            HierarchicalConfig object with all configuration values
+            
+        Raises:
+            ConfigurationError: If required fields are missing or invalid
+        """
+        logger.info("Loading hierarchical configuration")
+        
+        # Start with environment variables
+        config_data: dict[str, Any] = {
+            "notion_token": os.getenv("NOTION_SECRET", ""),
+            "root_page_id": os.getenv("ROOT_PAGE_ID", ""),
+            "source_folder": os.getenv("SOURCE_FOLDER", ""),
+            "preserve_root_title": os.getenv("PRESERVE_ROOT_TITLE", "true").lower() == "true",
+            "batch_size": int(os.getenv("BATCH_SIZE", "10")),
+            "retry_limit": int(os.getenv("RETRY_LIMIT", "3")),
+            "image_upload_mode": os.getenv("IMAGE_UPLOAD_MODE", "notion"),
+            "external_storage_url": os.getenv("EXTERNAL_STORAGE_URL"),
+            "log_level": os.getenv("LOG_LEVEL", "INFO"),
+        }
+        
+        logger.debug("Hierarchical configuration loaded from environment variables")
+        
+        # Override with config file if provided
+        if self.config_path:
+            try:
+                logger.info(f"Loading hierarchical configuration from file: {self.config_path}")
+                with open(self.config_path, "r") as f:
+                    file_config: dict[str, Any] = json.load(f)
+                    config_data.update(file_config)
+                logger.debug(f"Hierarchical configuration file loaded successfully")
+            except FileNotFoundError:
+                logger.error(f"Configuration file not found: {self.config_path}")
+                raise ConfigurationError(
+                    f"Configuration file not found: {self.config_path}"
+                )
+            except json.JSONDecodeError as e:
+                logger.error(f"Invalid JSON in configuration file: {e}")
+                raise ConfigurationError(
+                    f"Invalid JSON in configuration file: {e}"
+                )
+        
+        # Create HierarchicalConfig object
+        try:
+            self._hierarchical_config = HierarchicalConfig(**config_data)
+        except TypeError as e:
+            logger.error(f"Invalid hierarchical configuration data: {e}")
+            raise ConfigurationError(f"Invalid hierarchical configuration data: {e}")
+        
+        # Validate the configuration
+        try:
+            _ = self._hierarchical_config.validate()
+        except ValueError as e:
+            logger.error(f"Hierarchical configuration validation failed: {e}")
+            raise ConfigurationError(f"Hierarchical configuration validation failed: {e}")
+        
+        # Additional validation for source folder existence
+        if self._hierarchical_config.source_folder:
+            source_path = Path(self._hierarchical_config.source_folder)
+            if not source_path.exists():
+                error_msg = f"Source folder does not exist: {self._hierarchical_config.source_folder}"
+                logger.error(error_msg)
+                raise ConfigurationError(error_msg)
+            elif not source_path.is_dir():
+                error_msg = f"Source folder path is not a directory: {self._hierarchical_config.source_folder}"
+                logger.error(error_msg)
+                raise ConfigurationError(error_msg)
+        
+        logger.info("Hierarchical configuration loaded and validated successfully")
+        return self._hierarchical_config
     
     def validate_config(self, config: Config) -> bool:
         """Validate that required configuration fields are present and valid.
@@ -297,6 +377,45 @@ class ConfigManager:
         assert self._config is not None
         return self._config.log_level
     
+    def get_root_page_id(self) -> str:
+        """Get root page ID for hierarchical migration.
+        
+        Returns:
+            Root page ID
+            
+        Raises:
+            ConfigurationError: If hierarchical config not loaded
+        """
+        self._ensure_hierarchical_loaded()
+        assert self._hierarchical_config is not None
+        return self._hierarchical_config.root_page_id
+    
+    def get_preserve_root_title(self) -> bool:
+        """Get preserve root title setting.
+        
+        Returns:
+            Whether to preserve root page title (default: True)
+            
+        Raises:
+            ConfigurationError: If hierarchical config not loaded
+        """
+        self._ensure_hierarchical_loaded()
+        assert self._hierarchical_config is not None
+        return self._hierarchical_config.preserve_root_title
+    
+    def get_hierarchical_config(self) -> HierarchicalConfig:
+        """Get the loaded hierarchical configuration.
+        
+        Returns:
+            HierarchicalConfig object
+            
+        Raises:
+            ConfigurationError: If hierarchical config not loaded
+        """
+        self._ensure_hierarchical_loaded()
+        assert self._hierarchical_config is not None
+        return self._hierarchical_config
+    
     def _ensure_loaded(self) -> None:
         """Ensure configuration has been loaded.
         
@@ -306,4 +425,15 @@ class ConfigManager:
         if self._config is None:
             raise ConfigurationError(
                 "Configuration not loaded. Call load_config() first."
+            )
+    
+    def _ensure_hierarchical_loaded(self) -> None:
+        """Ensure hierarchical configuration has been loaded.
+        
+        Raises:
+            ConfigurationError: If hierarchical config not loaded
+        """
+        if self._hierarchical_config is None:
+            raise ConfigurationError(
+                "Hierarchical configuration not loaded. Call load_hierarchical_config() first."
             )

@@ -1,12 +1,13 @@
 """Data models for DOCX to Notion migration"""
 
-from .config import Config
+from .config import Config, HierarchicalConfig
 from .file_system import FileNode, TreeNode, HierarchyTree
 from .conversion import ImageData, ConversionResult, NotionPage
 from .tracking import ProcessingStatus, MigrationReport, ErrorAction
 
 __all__ = [
     "Config",
+    "HierarchicalConfig",
     "FileNode",
     "TreeNode",
     "HierarchyTree",
