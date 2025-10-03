@@ -1,0 +1,32 @@
+{
+  "_comment": "DOCX to Notion Migration Tool - JSON Configuration",
+  "_usage": "Copy this file to config.json and fill in your values. This file is optional - you can use environment variables instead (.env file). If both are provided, this file takes precedence.",
+  
+  "_required_settings": "The following fields are required for the tool to run",
+  
+  "notion_token": "secret_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "_notion_token_help": "Your Notion API integration token. Get it from https://www.notion.so/my-integrations",
+  
+  "database_id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "_database_id_help": "The 32-character ID of your target Notion database. Find it in the database URL.",
+  
+  "source_folder": "/path/to/your/docx/files",
+  "_source_folder_help": "Absolute path to the folder containing DOCX files. The tool will scan recursively.",
+  
+  "_optional_settings": "The following fields are optional with sensible defaults",
+  
+  "batch_size": 10,
+  "_batch_size_help": "Number of files to process in each batch. Range: 1-50. Lower values use less memory.",
+  
+  "retry_limit": 3,
+  "_retry_limit_help": "Maximum retry attempts for failed operations. Set to 0 to disable retries.",
+  
+  "image_upload_mode": "notion",
+  "_image_upload_mode_help": "How to handle images: 'notion' (upload to Notion) or 'external' (use external storage)",
+  
+  "external_storage_url": null,
+  "_external_storage_url_help": "Base URL for external image storage. Required only if image_upload_mode is 'external'. Example: 'https://example.com/images/'",
+  
+  "log_level": "INFO",
+  "_log_level_help": "Logging verbosity: DEBUG, INFO, WARNING, ERROR, or CRITICAL"
+}

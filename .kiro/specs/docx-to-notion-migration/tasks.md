@@ -238,14 +238,14 @@
   - Log progress updates at INFO level
   - _Requirements: 5.4, 6.2, 6.3, 6.4_
 
-- [ ] 15. Create example configuration files
+- [x] 15. Create example configuration files
   - Write .env.example with all environment variables
   - Create config.json.example with sample configuration
   - Add comments explaining each configuration option
   - Document required vs optional settings
   - _Requirements: 8.1, 8.2, 8.4_
 
-- [ ] 16. Write README documentation
+- [x] 16. Write README documentation
   - Document installation instructions
   - Explain how to set up Notion API token and database
   - Provide usage examples for CLI
