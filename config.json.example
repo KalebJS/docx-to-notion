@@ -4,7 +4,7 @@
   
   "_required_settings": "The following fields are required for the tool to run",
   
-  "notion_token": "secret_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "notion_token": "ntn_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
   "_notion_token_help": "Your Notion API integration token. Get it from https://www.notion.so/my-integrations",
   
   "database_id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",

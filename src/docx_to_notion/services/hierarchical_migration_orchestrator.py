@@ -33,15 +33,19 @@ class HierarchicalMigrationOrchestrator:
     - Tracking progress and handling errors
     """
     
-    def __init__(self, config: HierarchicalConfig):
+    def __init__(self, config: HierarchicalConfig, progress_callback=None, log_callback=None):
         """Initialize the hierarchical migration orchestrator with configuration.
         
         Creates instances of all service classes and initializes the Notion client.
         
         Args:
             config: HierarchicalConfig object with all migration settings
+            progress_callback: Optional callback for progress updates (current, total, status)
+            log_callback: Optional callback for log messages (message, level)
         """
         self.config: HierarchicalConfig = config
+        self.progress_callback = progress_callback
+        self.log_callback = log_callback
         
         # Initialize Notion client
         self.notion_client: Client = Client(auth=config.notion_token)
@@ -140,7 +144,9 @@ class HierarchicalMigrationOrchestrator:
             progress_tracker = HierarchicalProgressTracker(
                 total_folders=total_folders,
                 total_documents=total_files,
-                root_page_id=self.config.root_page_id
+                root_page_id=self.config.root_page_id,
+                progress_callback=self.progress_callback,
+                log_callback=self.log_callback
             )
             
             # Step 5: Process folder hierarchy (parent-first)

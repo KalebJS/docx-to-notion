@@ -585,7 +585,7 @@ requirements Page
 
 ```bash
 # Required
-NOTION_SECRET=secret_xxxxxxxxxxxxx
+NOTION_SECRET=ntn_xxxxxxxxxxxxx
 ROOT_PAGE_ID=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  # New required field
 SOURCE_FOLDER=/path/to/docx/files
 
@@ -600,7 +600,7 @@ LOG_LEVEL=INFO
 
 ```json
 {
-  "notion_token": "secret_xxxxxxxxxxxxx",
+  "notion_token": "ntn_xxxxxxxxxxxxx",
   "root_page_id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
   "source_folder": "/path/to/docx/files",
   "preserve_root_title": true,

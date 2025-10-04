@@ -4,11 +4,13 @@ A Python command-line tool that migrates DOCX documents to Notion pages while pr
 
 ## Features
 
-- 📁 **Preserves Folder Structure**: Maintains your document hierarchy in Notion
-- 🔄 **Batch Processing**: Efficiently handles large document sets
-- 🔁 **Automatic Retry**: Handles transient failures with exponential backoff
+- 📁 **Preserves Folder Structure**: Maintains your document hierarchy in Notion with nested pages
+- �️ *B*Hierarchical Databases**: Creates embedded databases in each folder for easy content management
+- �️ **Itnteractive TUI**: User-friendly terminal interface with real-time validation and progress tracking
+- � **Baotch Processing**: Efficiently handles large document sets
+- � **Autogmatic Retry**: Handles transient failures with exponential backoff
 - 📊 **Progress Tracking**: Real-time progress updates and detailed reports
-- 🖼️ **Image Support**: Extracts and uploads images from DOCX files
+- �️  **Image Support**: Extracts and uploads images from DOCX files
 - ⚡ **Rate Limiting**: Respects Notion API limits automatically
 - 🛡️ **Error Handling**: Graceful error handling with detailed logging
 
@@ -18,6 +20,8 @@ A Python command-line tool that migrates DOCX documents to Notion pages while pr
 - [Notion Setup](#notion-setup)
 - [Configuration](#configuration)
 - [Usage](#usage)
+  - [TUI Mode (Interactive Interface)](#tui-mode-interactive-interface)
+  - [CLI Mode (Command-Line Interface)](#cli-mode-command-line-interface)
 - [Folder Structure Handling](#folder-structure-handling)
 - [Troubleshooting](#troubleshooting)
 - [Development](#development)
@@ -78,30 +82,31 @@ Before using the tool, you need to set up a Notion integration and prepare your 
 3. Give it a name (e.g., "DOCX Migration Tool")
 4. Select the workspace where you want to create pages
 5. Click **"Submit"**
-6. Copy the **"Internal Integration Token"** (starts with `secret_`)
+6. Copy the **"Internal Integration Token"** (starts with `ntn_`)
    - ⚠️ Keep this token secure! It provides access to your Notion workspace
 
-### Step 2: Create a Target Database
+### Step 2: Create or Select a Root Page
 
-1. In Notion, create a new database (or use an existing one)
-2. This database will be the parent container for your migrated documents
-3. Open the database as a full page
-4. Copy the database ID from the URL:
+1. In Notion, create a new page or select an existing page where you want to migrate your documents
+2. This page will be the root container for your migrated folder structure
+3. Open the page in Notion
+4. Copy the page ID from the URL:
    ```
-   https://notion.so/workspace/DATABASE_ID?v=...
-                              ^^^^^^^^^^^^^^^^
+   https://notion.so/workspace/PAGE_ID?v=...
+                              ^^^^^^^
                               Copy this 32-character ID
    ```
+   The page ID is the 32-character hexadecimal string in the URL (contains only 0-9 and a-f)
 
-### Step 3: Share the Database with Your Integration
+### Step 3: Share the Page with Your Integration
 
-1. Open your target database in Notion
+1. Open your root page in Notion
 2. Click the **"..."** menu in the top right
 3. Scroll down and click **"Add connections"**
 4. Search for your integration name and select it
 5. Click **"Confirm"**
 
-Your integration now has permission to create pages in this database!
+Your integration now has permission to create pages under this root page!
 
 ## Configuration
 
@@ -117,8 +122,8 @@ The tool can be configured using environment variables or a JSON configuration f
 2. Edit `.env` and fill in your values:
    ```bash
    # Required
-   NOTION_SECRET=secret_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-   NOTION_DATABASE_ID=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   NOTION_SECRET=ntn_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   ROOT_PAGE_ID=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
    SOURCE_FOLDER=/path/to/your/docx/files
 
    # Optional
@@ -138,8 +143,8 @@ The tool can be configured using environment variables or a JSON configuration f
 2. Edit `config.json` and fill in your values:
    ```json
    {
-     "notion_token": "secret_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
-     "database_id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "notion_token": "ntn_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "root_page_id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
      "source_folder": "/path/to/your/docx/files",
      "batch_size": 10,
      "retry_limit": 3,
@@ -152,8 +157,8 @@ The tool can be configured using environment variables or a JSON configuration f
 
 | Option | Required | Default | Description |
 |--------|----------|---------|-------------|
-| `notion_token` | ✅ Yes | - | Your Notion integration token (starts with `secret_`) |
-| `database_id` | ✅ Yes | - | The 32-character ID of your target Notion database |
+| `notion_token` | ✅ Yes | - | Your Notion integration token (starts with `ntn_`) |
+| `root_page_id` | ✅ Yes | - | The 32-character ID of your target Notion root page |
 | `source_folder` | ✅ Yes | - | Absolute path to the folder containing DOCX files |
 | `batch_size` | No | 10 | Number of files to process in each batch (1-50) |
 | `retry_limit` | No | 3 | Maximum retry attempts for failed operations |
@@ -163,7 +168,71 @@ The tool can be configured using environment variables or a JSON configuration f
 
 ## Usage
 
-### Basic Usage
+The tool offers two interfaces: a traditional command-line interface (CLI) and an interactive Terminal User Interface (TUI).
+
+### TUI Mode (Interactive Interface)
+
+Launch the interactive TUI for a guided, form-based experience:
+
+```bash
+docx-to-notion --tui
+```
+
+The TUI provides:
+- 📝 **Interactive Configuration Form**: Fill in settings with real-time validation
+- 📊 **Live Progress Display**: Watch migration progress with visual indicators
+- 📋 **Scrollable Log View**: See detailed operation logs as they happen
+- ⌨️ **Keyboard Shortcuts**: Navigate efficiently with keyboard commands
+- 🎨 **Visual Feedback**: Clear error messages and status updates
+
+#### TUI Interface Preview
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│ DOCX to Notion Migration Tool                               │
+├─────────────────────────────────────────────────────────────┤
+│                                                             │
+│  Configuration                                              │
+│  ─────────────────────────────────────────────────────────  │
+│                                                             │
+│  Notion API Key: [**************************]              │
+│                                                             │
+│  Source Folder:  [/path/to/documents        ]              │
+│                                                             │
+│  Root Page ID:   [a1b2c3d4e5f6789012345678]                │
+│                                                             │
+│                                    [Start Migration]        │
+│                                                             │
+├─────────────────────────────────────────────────────────────┤
+│ Q: Quit | F1: Help | Ctrl+R: Reset                          │
+└─────────────────────────────────────────────────────────────┘
+```
+
+#### TUI Keyboard Shortcuts
+
+| Shortcut | Action |
+|----------|--------|
+| `Tab` / `Shift+Tab` | Navigate between fields |
+| `Enter` | Submit form / Activate button |
+| `F1` | Show help screen |
+| `Ctrl+R` | Return to configuration screen |
+| `Q` / `Ctrl+C` | Quit application |
+| `↑` / `↓` | Scroll through logs |
+
+#### When to Use TUI Mode
+
+Use the TUI when you:
+- Prefer visual interfaces over command-line arguments
+- Want real-time validation of configuration values
+- Need to see live progress updates during migration
+- Want to review logs interactively
+- Are new to the tool and want guided setup
+
+### CLI Mode (Command-Line Interface)
+
+For automation, scripting, or when you prefer traditional CLI:
+
+#### Basic Usage
 
 ```bash
 # Using environment variables from .env file
@@ -173,7 +242,7 @@ docx-to-notion --source /path/to/docs
 docx-to-notion --source /path/to/docs --config config.json
 ```
 
-### Advanced Usage
+#### Advanced Usage
 
 ```bash
 # Custom batch size and retry limit
@@ -186,25 +255,33 @@ LOG_LEVEL=DEBUG docx-to-notion --source /path/to/docs
 docx-to-notion --source /path/to/docs/project-a
 ```
 
-### Command-Line Options
+#### Command-Line Options
 
 ```
-usage: docx-to-notion [-h] --source SOURCE [--config CONFIG] 
+usage: docx-to-notion [-h] [--tui] [--source SOURCE] [--config CONFIG] 
                       [--batch-size BATCH_SIZE] [--retry-limit RETRY_LIMIT]
 
 Migrate DOCX files to Notion pages while preserving folder hierarchy
 
-required arguments:
-  --source SOURCE       Path to the source folder containing DOCX files
-
 optional arguments:
   -h, --help            Show this help message and exit
+  --tui                 Launch interactive TUI mode
+  --source SOURCE       Path to the source folder containing DOCX files
   --config CONFIG       Path to configuration file (JSON format)
   --batch-size BATCH_SIZE
                         Number of files to process in each batch (default: 10)
   --retry-limit RETRY_LIMIT
                         Maximum number of retry attempts (default: 3)
 ```
+
+#### When to Use CLI Mode
+
+Use the CLI when you:
+- Want to automate migrations with scripts
+- Prefer command-line arguments over interactive forms
+- Need to integrate with CI/CD pipelines
+- Want to redirect output to files or other commands
+- Are running migrations in non-interactive environments
 
 ### Example Output
 
@@ -295,20 +372,34 @@ documents/
 
 **Resulting Notion Structure:**
 ```
-📊 Your Database
-├── 📁 project-a
+� Yoour Root Page
+├── � Docjuments Database (auto-created)
+│   └── [Database entries for all folders and documents]
+├── � projbect-a (page with embedded database)
+│   ├── � peroject-a Database
+│   │   └── [Entries: overview, budget, details]
 │   ├── 📄 overview
-│   ├── 📄 budget
-│   └── 📁 details
+│   ├── � butdget
+│   └── � deatails (page with embedded database)
+│       ├── 📊 details Database
+│       │   └── [Entries: specs, timeline]
 │       ├── 📄 specs
 │       └── 📄 timeline
-├── 📁 project-b
+├── 📁 project-b (page with embedded database)
+│   ├── 📊 project-b Database
+│   │   └── [Entries: readme, notes]
 │   ├── 📄 readme
 │   └── 📄 notes
-└── 📁 archive
-    └── 📁 old-project
+└── 📁 archive (page with embedded database)
+    ├── 📊 archive Database
+    │   └── [Entry: old-project]
+    └── 📁 old-project (page with embedded database)
+        ├── 📊 old-project Database
+        │   └── [Entry: legacy]
         └── 📄 legacy
 ```
+
+Each folder becomes a Notion page with an embedded database that tracks its contents. This provides both hierarchical navigation and database views for organizing your documents.
 
 ### Processing Order
 
@@ -337,22 +428,23 @@ This ensures that every page has a valid parent when it's created.
 **Problem**: The tool cannot authenticate with Notion.
 
 **Solutions**:
-- Verify your token starts with `secret_`
+- Verify your token starts with `ntn_`
 - Check that you copied the entire token without spaces
 - Ensure the token hasn't been revoked in Notion settings
 - Try creating a new integration and token
 
-#### 2. "Database not found" Error
+#### 2. "Page not found" or "Root page not accessible" Error
 
-**Problem**: The tool cannot access the target database.
+**Problem**: The tool cannot access the target root page.
 
 **Solutions**:
-- Verify the database ID is correct (32 characters)
-- Ensure you've shared the database with your integration:
-  1. Open the database in Notion
+- Verify the page ID is correct (32 hexadecimal characters)
+- Ensure you've shared the page with your integration:
+  1. Open the page in Notion
   2. Click "..." → "Add connections"
   3. Select your integration
-- Check that the database hasn't been deleted
+- Check that the page hasn't been deleted or moved
+- Verify the page ID format (should only contain 0-9 and a-f)
 
 #### 3. "Rate limit exceeded" Error
 

@@ -10,6 +10,7 @@ dependencies = [
     "notion-client>=2.0.0",
     "python-dotenv>=1.0.0",
     "python-docx>=1.0.0",
+    "textual>=0.47.0",
 ]
 
 [project.optional-dependencies]

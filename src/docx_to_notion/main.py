@@ -14,6 +14,9 @@ def create_parser() -> argparse.ArgumentParser:
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
+  # Launch interactive TUI mode
+  docx-to-notion --tui
+
   # Basic usage with root page ID and source folder
   docx-to-notion --root-page-id a1b2c3d4e5f6789012345678901234ab --source /path/to/docs
 
@@ -72,6 +75,12 @@ Examples:
         "--preserve-root-title",
         action="store_true",
         help="Preserve the existing title of the root page (default: True)",
+    )
+
+    parser.add_argument(
+        "--tui",
+        action="store_true",
+        help="Launch interactive TUI mode instead of CLI",
     )
 
     return parser
@@ -169,6 +178,13 @@ def main():
     """Main entry point for the CLI."""
     parser = create_parser()
     args = parser.parse_args()
+    
+    # Launch TUI if flag is set
+    if args.tui:
+        from docx_to_notion.tui.app import DocxToNotionTUI
+        app = DocxToNotionTUI()
+        app.run()
+        return
     
     # Validate arguments
     validate_arguments(args)

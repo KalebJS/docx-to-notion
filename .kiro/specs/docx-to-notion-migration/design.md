@@ -761,7 +761,7 @@ uv run pytest
 
 ```bash
 # Required
-NOTION_SECRET=secret_xxxxxxxxxxxxx
+NOTION_SECRET=ntn_xxxxxxxxxxxxx
 NOTION_DATABASE_ID=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 SOURCE_FOLDER=/path/to/docx/files
 
@@ -777,7 +777,7 @@ LOG_LEVEL=INFO
 
 ```json
 {
-  "notion_token": "secret_xxxxxxxxxxxxx",
+  "notion_token": "ntn_xxxxxxxxxxxxx",
   "database_id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
   "source_folder": "/path/to/docx/files",
   "batch_size": 10,

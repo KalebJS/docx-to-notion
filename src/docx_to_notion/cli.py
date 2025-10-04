@@ -7,7 +7,8 @@ from pathlib import Path
 
 from docx_to_notion.utils.config_manager import ConfigManager
 from docx_to_notion.utils.logger import setup_logging
-from docx_to_notion.services.hierarchical_migration_orchestrator import HierarchicalMigrationOrchestrator
+from docx_to_notion.interfaces.migration_runner import MigrationRunner
+from docx_to_notion.interfaces.output_formatter import OutputFormatter
 from docx_to_notion.models.tracking import HierarchicalMigrationReport
 
 
@@ -84,34 +85,38 @@ def run_migration(args: argparse.Namespace) -> int:
         print(f"  Log level: {config.log_level}")
         print()
         
-        # Create hierarchical orchestrator
-        print("Initializing hierarchical migration orchestrator...")
-        logger.info("Initializing hierarchical migration orchestrator")
-        orchestrator = HierarchicalMigrationOrchestrator(config)
-        print("✓ Hierarchical orchestrator initialized")
+        # Create migration runner with log callback
+        def log_callback(message: str, level: str) -> None:
+            """Callback to write log messages to logger."""
+            log_level = getattr(logging, level, logging.INFO)
+            logger.log(log_level, message)
         
-        # Validate root page accessibility now that we have the Notion client
+        runner = MigrationRunner(
+            config=config,
+            log_callback=log_callback
+        )
+        
+        # Validate root page accessibility
+        print("Initializing hierarchical migration orchestrator...")
         print("Validating root page accessibility...")
-        logger.info("Validating root page accessibility")
         try:
-            config_manager.validate_root_page_accessibility(orchestrator.notion_client)
+            runner.validate_root_page()
+            print("✓ Hierarchical orchestrator initialized")
             print("✓ Root page is accessible")
         except Exception as e:
             print(f"Error: {e}", file=sys.stderr)
-            logger.error(f"Root page accessibility validation failed: {e}")
             return 1
         print()
         
         # Run migration
         print("Starting migration...")
         print("-" * 60)
-        logger.info("Starting migration process")
-        report = orchestrator.run()
+        report = runner.run()
         print("-" * 60)
         print()
         
         # Display final report
-        print_migration_report(report)
+        print(OutputFormatter.format_report(report))
         
         # Log final status
         if report.failed_documents > 0:
@@ -146,53 +151,4 @@ def run_migration(args: argparse.Namespace) -> int:
         return 1
 
 
-def print_migration_report(report: HierarchicalMigrationReport) -> None:
-    """
-    Print the hierarchical migration report in a formatted way.
-    
-    Args:
-        report: HierarchicalMigrationReport object
-    """
-    print("=" * 60)
-    print("HIERARCHICAL MIGRATION REPORT")
-    print("=" * 60)
-    print()
-    
-    # Summary statistics
-    print(f"Total folders:        {report.total_folders}")
-    print(f"Total documents:      {report.total_documents}")
-    print(f"Folders created:      {report.folders_created}")
-    print(f"Documents processed:  {report.documents_processed} ({_percentage(report.successful_documents, report.total_documents)}% successful)")
-    print(f"Databases created:    {report.databases_created}")
-    print(f"Database entries:     {report.database_entries_added}")
-    print(f"Failed documents:     {report.failed_documents}")
-    print()
-    
-    # Root page information
-    if report.root_page_url:
-        print(f"Root page URL:        {report.root_page_url}")
-        print()
-    
-    # Duration
-    duration_minutes = report.duration_seconds / 60
-    if duration_minutes < 1:
-        print(f"Duration:             {report.duration_seconds:.1f} seconds")
-    else:
-        print(f"Duration:             {duration_minutes:.1f} minutes ({report.duration_seconds:.1f} seconds)")
-    print()
-    
-    # Failed files details
-    if report.failed_files:
-        print("Failed Files:")
-        print("-" * 60)
-        for file_path, error_message in report.failed_files:
-            print(f"  • {file_path}")
-            print(f"    Error: {error_message}")
-            print()
 
-
-def _percentage(count: int, total: int) -> str:
-    """Calculate percentage and format as string."""
-    if total == 0:
-        return "0.0"
-    return f"{(count / total * 100):.1f}"

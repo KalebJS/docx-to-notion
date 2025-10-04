@@ -18,13 +18,15 @@ class FolderPageResult:
 
 @dataclass
 class DatabaseSchema:
-    """Standard schema for embedded databases in folder pages.
+    """Simplified schema for embedded databases - content only, no tracking.
     
     Defines consistent properties across all folder databases:
-    - Name (title): Links to the actual page
+    - Name (title): The page title for folders and documents
     - Type (select): Folder or Document
-    - Last Modified (date): File system timestamp
-    - Status (select): Processing status
+    
+    This schema focuses purely on content organization without migration
+    metadata. Pages are stored directly as database rows, where clicking
+    a row opens the full page with its content.
     """
     
     properties: Dict[str, Dict[str, Any]] = field(default_factory=lambda: {
@@ -38,18 +40,6 @@ class DatabaseSchema:
                     {"name": "Document", "color": "green"}
                 ]
             }
-        },
-        "Last Modified": {
-            "date": {}
-        },
-        "Status": {
-            "select": {
-                "options": [
-                    {"name": "Processed", "color": "green"},
-                    {"name": "Failed", "color": "red"},
-                    {"name": "Skipped", "color": "yellow"}
-                ]
-            }
         }
     })
     
@@ -60,7 +50,3 @@ class DatabaseSchema:
     def get_type_options(self) -> List[str]:
         """Get available Type select options."""
         return [option["name"] for option in self.properties["Type"]["select"]["options"]]
-    
-    def get_status_options(self) -> List[str]:
-        """Get available Status select options."""
-        return [option["name"] for option in self.properties["Status"]["select"]["options"]]
