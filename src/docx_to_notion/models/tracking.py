@@ -46,19 +46,18 @@ class MigrationReport:
 class FolderProcessingStatus:
     """Track folder processing status for hierarchical migrations.
     
+    Pages are created atomically as database rows - either the folder page
+    is created successfully (with its inline database) or it's not created at all.
+    
     Attributes:
         folder_path: Path to the folder being processed
-        page_created: Whether the folder page has been created
-        database_created: Whether the embedded database has been created
-        entries_added: Number of entries added to this folder's database
+        page_created: Whether the folder page has been created (includes inline database)
         notion_page_id: Notion page ID after successful creation
-        database_id: Database ID of the embedded database
+        database_id: Database ID of the inline database within the folder page
         error_message: Error message if processing failed
     """
     folder_path: str
     page_created: bool = False
-    database_created: bool = False
-    entries_added: int = 0
     notion_page_id: Optional[str] = None
     database_id: Optional[str] = None
     error_message: Optional[str] = None
@@ -66,18 +65,16 @@ class FolderProcessingStatus:
 
 @dataclass
 class HierarchicalMigrationReport:
-    """Enhanced migration report for hierarchical structure with detailed statistics.
+    """Migration report for hierarchical structure with external tracking only.
     
-    Tracks comprehensive metrics for hierarchical migrations including folder pages,
-    embedded databases, and database entries in addition to document processing.
+    Tracks metrics for hierarchical migrations including folder and document processing.
+    All tracking is external (logs/console) - no status tracking is stored in Notion.
     
     Attributes:
         total_folders: Total number of folders in the source hierarchy
         total_documents: Total number of DOCX files to process
         folders_created: Number of folder pages successfully created
-        documents_processed: Number of documents successfully converted and linked
-        databases_created: Number of embedded databases created in folder pages
-        database_entries_added: Total number of entries added to all databases
+        documents_processed: Number of documents attempted (successful + failed)
         successful_documents: Number of documents successfully processed
         failed_documents: Number of documents that failed processing
         failed_files: List of (filename, error) tuples for failed files
@@ -88,8 +85,6 @@ class HierarchicalMigrationReport:
     total_documents: int
     folders_created: int
     documents_processed: int
-    databases_created: int
-    database_entries_added: int
     successful_documents: int
     failed_documents: int
     failed_files: List[Tuple[str, str]] = field(default_factory=list)

@@ -6,6 +6,7 @@ from notion_client import Client
 from notion_client.errors import APIResponseError
 
 from .rate_limiter import RateLimiter
+from ..models.database import DatabaseSchema
 
 
 logger = logging.getLogger(__name__)
@@ -167,15 +168,20 @@ class RootPageManager:
             logger.error(f"Unexpected error clearing root page content: {e}")
             raise
 
-    def create_root_database(self, database_title: str = "Contents") -> str:
+    def create_root_database(
+        self, 
+        schema: Optional[DatabaseSchema] = None,
+        database_title: str = "Contents"
+    ) -> str:
         """Create the root embedded database and return database ID.
         
-        Creates an inline database within the root page with the standard
-        schema for tracking folders and documents in the hierarchy. The database
-        includes properties for Name, Type, Last Modified, and Status as specified
-        in the requirements.
+        Creates an inline database within the root page with the simplified
+        schema for organizing folders and documents. The database includes
+        only Name and Type properties, focusing on content organization
+        rather than migration metadata.
         
         Args:
+            schema: DatabaseSchema instance with properties (default: simplified schema)
             database_title: Title for the root database (default: "Contents")
             
         Returns:
@@ -183,7 +189,7 @@ class RootPageManager:
             
         Raises:
             APIResponseError: If unable to create the database
-            ValueError: If the root page is not accessible
+            ValueError: If the root page is not accessible or schema is invalid
         """
         try:
             logger.info(f"Creating root database '{database_title}' in page: {self.root_page_id}")
@@ -192,13 +198,22 @@ class RootPageManager:
             if not self.validate_root_page():
                 raise ValueError(f"Cannot create database: root page {self.root_page_id} is not accessible")
             
-            # Use rate limiter before making API call
-            self.rate_limiter.acquire()
+            # Use provided schema or create default simplified schema
+            if schema is None:
+                schema = DatabaseSchema()
+                logger.debug("Using default simplified DatabaseSchema")
             
-            # Define the standard database schema with required properties
-            properties = self._get_standard_database_schema()
+            # Get properties from schema
+            properties = schema.get_properties()
+            
+            # Validate that the schema has the required properties
+            if "Name" not in properties or "Type" not in properties:
+                raise ValueError("DatabaseSchema must include 'Name' and 'Type' properties")
             
             logger.debug(f"Creating inline database with schema: {list(properties.keys())}")
+            
+            # Use rate limiter before making API call
+            self.rate_limiter.acquire()
             
             # Create the inline database
             response = self.notion_client.databases.create(
@@ -220,8 +235,9 @@ class RootPageManager:
             logger.info(f"Root database created successfully: '{database_title}' (ID: {database_id})")
             
             # Log the schema that was created
-            logger.debug("Database created with properties: Name (title), Type (select), "
-                        "Last Modified (date), Status (select)")
+            property_names = ", ".join(f"{name} ({props.get('title', props.get('select', {})).__class__.__name__.lower()})" 
+                                      for name, props in properties.items())
+            logger.debug(f"Database created with properties: {property_names}")
             
             return database_id
             
@@ -343,40 +359,3 @@ class RootPageManager:
             logger.warning(f"Unexpected error deleting block {block_id}: {e}")
             raise
 
-    def _get_standard_database_schema(self) -> Dict[str, Any]:
-        """Get the standard database schema for folder databases.
-        
-        Creates the standard schema as specified in requirements 6.2, 6.3, and 6.4:
-        - Name (title): For linking to pages
-        - Type (select): "Folder" or "Document" 
-        - Last Modified (date): From file system timestamps
-        - Status (select): "Processed", "Failed", or "Skipped"
-        
-        Returns:
-            Dictionary containing the standard properties for all folder databases
-        """
-        return {
-            "Name": {
-                "title": {}  # Title property for linking to pages
-            },
-            "Type": {
-                "select": {
-                    "options": [
-                        {"name": "Folder", "color": "blue"},
-                        {"name": "Document", "color": "green"}
-                    ]
-                }
-            },
-            "Last Modified": {
-                "date": {}  # Date property for file system timestamps
-            },
-            "Status": {
-                "select": {
-                    "options": [
-                        {"name": "Processed", "color": "green"},
-                        {"name": "Failed", "color": "red"},
-                        {"name": "Skipped", "color": "yellow"}
-                    ]
-                }
-            }
-        }

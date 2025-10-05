@@ -342,14 +342,23 @@ Failed Files:
 
 ## Folder Structure Handling
 
-The tool preserves your folder hierarchy by creating Notion pages for both folders and documents.
+The tool preserves your folder hierarchy using Notion's database-as-storage model, where all content exists as database rows that are also full pages.
 
 ### How It Works
 
 1. **Scanning**: Recursively scans all subdirectories for DOCX files
 2. **Mapping**: Builds a tree structure that preserves parent-child relationships
-3. **Processing**: Creates pages in breadth-first order (parents before children)
-4. **Linking**: Each child page is linked to its parent folder page
+3. **Processing**: Creates pages as database rows in parent-first order
+4. **Storage**: Each page is stored directly as a database row (not a separate linked page)
+
+### Database-as-Storage Architecture
+
+The tool uses Notion's inline databases where **database rows ARE pages**:
+
+- **Folder rows**: When you click a folder row, it opens a page containing an inline database with that folder's contents
+- **Document rows**: When you click a document row, it opens a page containing the converted DOCX content
+- **Navigation**: Browse through the hierarchy by clicking database rows, using Notion's breadcrumb navigation to go back
+- **No status tracking**: Databases contain only Name and Type properties, focusing on content organization
 
 ### Example
 
@@ -372,52 +381,53 @@ documents/
 
 **Resulting Notion Structure:**
 ```
-� Yoour Root Page
-├── � Docjuments Database (auto-created)
-│   └── [Database entries for all folders and documents]
-├── � projbect-a (page with embedded database)
-│   ├── � peroject-a Database
-│   │   └── [Entries: overview, budget, details]
-│   ├── 📄 overview
-│   ├── � butdget
-│   └── � deatails (page with embedded database)
-│       ├── 📊 details Database
-│       │   └── [Entries: specs, timeline]
-│       ├── 📄 specs
-│       └── 📄 timeline
-├── 📁 project-b (page with embedded database)
-│   ├── 📊 project-b Database
-│   │   └── [Entries: readme, notes]
-│   ├── 📄 readme
-│   └── 📄 notes
-└── 📁 archive (page with embedded database)
-    ├── 📊 archive Database
-    │   └── [Entry: old-project]
-    └── 📁 old-project (page with embedded database)
-        ├── 📊 old-project Database
-        │   └── [Entry: legacy]
-        └── 📄 legacy
+📄 Your Root Page
+└── 📊 Contents (inline database)
+    ├── 📁 project-a (row → opens page with inline database)
+    │   └── 📊 Contents (inline database)
+    │       ├── 📄 overview (row → opens page with document content)
+    │       ├── 📄 budget (row → opens page with document content)
+    │       └── 📁 details (row → opens page with inline database)
+    │           └── 📊 Contents (inline database)
+    │               ├── 📄 specs (row → opens page with document content)
+    │               └── 📄 timeline (row → opens page with document content)
+    ├── 📁 project-b (row → opens page with inline database)
+    │   └── 📊 Contents (inline database)
+    │       ├── 📄 readme (row → opens page with document content)
+    │       └── 📄 notes (row → opens page with document content)
+    └── 📁 archive (row → opens page with inline database)
+        └── 📊 Contents (inline database)
+            └── 📁 old-project (row → opens page with inline database)
+                └── 📊 Contents (inline database)
+                    └── 📄 legacy (row → opens page with document content)
 ```
 
-Each folder becomes a Notion page with an embedded database that tracks its contents. This provides both hierarchical navigation and database views for organizing your documents.
+**Key Points:**
+- Each folder's inline database shows all its immediate children (subfolders and documents)
+- Clicking any row opens that row as a full page
+- Folder pages contain only an inline database (no extra content)
+- Document pages contain the converted DOCX content (no database)
+- The Type property (Folder/Document) helps distinguish row types visually
 
 ### Processing Order
 
-The tool processes files in a specific order to ensure parents exist before children:
+The tool processes files in a specific order to ensure parent databases exist before creating child rows:
 
-1. Create root-level folders
-2. Create documents in root-level folders
-3. Create second-level folders
-4. Create documents in second-level folders
-5. Continue recursively...
+1. Create root inline database in the root page
+2. Create root-level folder rows (each with its own inline database)
+3. Create root-level document rows
+4. Create second-level folder rows (in their parent folder's database)
+5. Create second-level document rows
+6. Continue recursively...
 
-This ensures that every page has a valid parent when it's created.
+This ensures that every database row has a valid parent database when it's created.
 
 ### Depth Handling
 
 - The tool handles arbitrarily deep folder structures
 - Each folder level is processed before moving to the next level
 - No limit on nesting depth (subject to Notion's limits)
+- Failed document conversions don't create database rows (clean error handling)
 
 ## Troubleshooting
 

@@ -199,11 +199,32 @@ class DocxToNotionTUI(App[None]):
             """
             self.call_from_thread(progress_display.add_log_message, message, level)
         
+        # Define update_statistics callback
+        def update_statistics(folders_current: int, folders_total: int, documents_current: int, documents_total: int, errors: int) -> None:
+            """Callback for statistics updates from runner.
+            
+            Args:
+                folders_current: Current number of folders processed
+                folders_total: Total number of folders
+                documents_current: Current number of documents processed
+                documents_total: Total number of documents
+                errors: Number of errors encountered
+            """
+            self.call_from_thread(
+                progress_display.update_statistics,
+                folders_current=folders_current,
+                folders_total=folders_total,
+                documents_current=documents_current,
+                documents_total=documents_total,
+                errors=errors
+            )
+        
         # Create MigrationRunner with config and callbacks
         runner = MigrationRunner(
             config=self.config,
             progress_callback=update_progress,
-            log_callback=add_log_message
+            log_callback=add_log_message,
+            statistics_callback=update_statistics
         )
         
         try:

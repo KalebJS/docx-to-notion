@@ -92,14 +92,19 @@ src/docx_to_notion/
 
 3. **Migration Phase**
    - Setup root page and create root database → `RootPageManager`
+     - Clear root page content (preserving title)
+     - Create root inline database with simplified schema (Name + Type only)
    - Scan folder structure → `FolderScanner`
    - Build hierarchy tree → `HierarchyMapper`
-   - Process folders in parent-first order → `HierarchicalPageCreator`
-     - Create folder pages with embedded databases
-     - Add folder entries to parent databases
+   - Process folders in parent-first order → `HierarchicalPageCreator` + `DatabaseEntryManager`
+     - Create folder page as database row in parent database
+     - Add inline database as page content
+     - Store database ID for processing children
    - Process documents → `HierarchicalPageCreator` + `DatabaseEntryManager`
-     - Convert DOCX → Markdown → Notion blocks → Create document pages
-     - Add document entries to parent folder databases
+     - Convert DOCX → Markdown → Notion blocks
+     - Create document page as database row in parent database
+     - Add converted content as page blocks
+     - Failed conversions don't create database rows
    - Track progress and errors → `HierarchicalProgressTracker`
 
 4. **Reporting Phase**

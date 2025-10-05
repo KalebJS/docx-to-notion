@@ -88,10 +88,10 @@ class ProgressTracker:
 
 
 class HierarchicalProgressTracker:
-    """Enhanced progress tracker for hierarchical migrations.
+    """Progress tracker for hierarchical migrations with external tracking only.
     
-    Tracks folder page creation, database creation, database entries,
-    and document processing with detailed logging and statistics.
+    Tracks folder and document processing with detailed logging and statistics.
+    All tracking is external (logs/console) - no status tracking is stored in Notion.
     """
     
     def __init__(
@@ -100,7 +100,8 @@ class HierarchicalProgressTracker:
         total_documents: int,
         root_page_id: str,
         progress_callback=None,
-        log_callback=None
+        log_callback=None,
+        statistics_callback=None
     ):
         """Initialize hierarchical progress tracker.
         
@@ -110,23 +111,23 @@ class HierarchicalProgressTracker:
             root_page_id: ID of the root page for URL generation
             progress_callback: Optional callback for progress updates (current, total, status)
             log_callback: Optional callback for log messages (message, level)
+            statistics_callback: Optional callback for statistics updates (folders_current, folders_total, documents_current, documents_total, errors)
         """
         self.total_folders = total_folders
         self.total_documents = total_documents
         self.root_page_id = root_page_id
         self.progress_callback = progress_callback
         self.log_callback = log_callback
+        self.statistics_callback = statistics_callback
         
         # Folder tracking
         self.folders_created = 0
-        self.databases_created = 0
         self.folder_statuses: Dict[str, FolderProcessingStatus] = {}
         
         # Document tracking
         self.documents_processed = 0
         self.successful_documents = 0
         self.failed_documents = 0
-        self.database_entries_added = 0
         
         # Error tracking
         self.failed_files: List[Tuple[str, str]] = []
@@ -134,8 +135,8 @@ class HierarchicalProgressTracker:
         # Timing
         self.start_time = time.time()
         
-        logger.info(f"Initialized hierarchical progress tracker: {total_folders} folders, {total_documents} documents")
-        self._notify_log(f"Initialized: {total_folders} folders, {total_documents} documents", "INFO")
+        logger.info(f"Starting hierarchical migration: {total_folders} folders, {total_documents} documents")
+        self._notify_log(f"Starting migration: {total_folders} folders, {total_documents} documents", "INFO")
     
     def _notify_progress(self, status: str) -> None:
         """Notify progress callback if provided.
@@ -157,23 +158,34 @@ class HierarchicalProgressTracker:
         """
         if self.log_callback:
             self.log_callback(message, level)
+    
+    def _notify_statistics(self) -> None:
+        """Notify statistics callback with current counts."""
+        if self.statistics_callback:
+            self.statistics_callback(
+                folders_current=self.folders_created,
+                folders_total=self.total_folders,
+                documents_current=self.successful_documents,
+                documents_total=self.total_documents,
+                errors=self.failed_documents
+            )
 
     def log_folder_creation_start(self, folder_path: str, folder_name: str) -> None:
-        """Log the start of folder page creation.
+        """Log the start of folder page creation as database row.
         
         Args:
             folder_path: Full path to the folder
             folder_name: Name of the folder being created
         """
         self.folder_statuses[folder_path] = FolderProcessingStatus(folder_path=folder_path)
-        progress_msg = f"Creating folder page: {folder_name}"
+        progress_msg = f"Creating folder as database row: {folder_name}"
         print(f"📁 {progress_msg}")
         logger.info(progress_msg)
         self._notify_log(progress_msg, "INFO")
         self._notify_progress(progress_msg)
 
     def log_folder_page_created(self, folder_path: str, folder_name: str, page_id: str) -> None:
-        """Log successful folder page creation.
+        """Log successful folder page creation as database row with inline database.
         
         Args:
             folder_path: Full path to the folder
@@ -185,61 +197,27 @@ class HierarchicalProgressTracker:
             self.folder_statuses[folder_path].notion_page_id = page_id
         
         self.folders_created += 1
-        success_msg = f"Folder page created: {folder_name}"
+        success_msg = f"Folder created as database row: {folder_name}"
         print(f"✓ {success_msg}")
         logger.info(f"{success_msg} (Page: {page_id})")
         self._notify_log(success_msg, "INFO")
         self._notify_progress(success_msg)
-
-    def log_database_created(self, folder_path: str, folder_name: str, database_id: str) -> None:
-        """Log successful embedded database creation.
-        
-        Args:
-            folder_path: Full path to the folder
-            folder_name: Name of the folder
-            database_id: Database ID of the created embedded database
-        """
-        if folder_path in self.folder_statuses:
-            self.folder_statuses[folder_path].database_created = True
-            self.folder_statuses[folder_path].database_id = database_id
-        
-        self.databases_created += 1
-        success_msg = f"Embedded database created: {folder_name}"
-        print(f"🗃️ {success_msg}")
-        logger.info(f"{success_msg} (DB: {database_id})")
-        self._notify_log(success_msg, "INFO")
-
-    def log_database_entry_added(self, folder_path: str, entry_name: str, entry_type: str) -> None:
-        """Log database entry addition.
-        
-        Args:
-            folder_path: Path to the folder whose database received the entry
-            entry_name: Name of the entry added
-            entry_type: Type of entry ('Folder' or 'Document')
-        """
-        if folder_path in self.folder_statuses:
-            self.folder_statuses[folder_path].entries_added += 1
-        
-        self.database_entries_added += 1
-        entry_msg = f"Database entry added: {entry_name} ({entry_type})"
-        print(f"📝 {entry_msg}")
-        logger.info(entry_msg)
-        self._notify_log(entry_msg, "INFO")
+        self._notify_statistics()
 
     def log_document_processing_start(self, document_name: str) -> None:
-        """Log the start of document processing.
+        """Log the start of document processing as database row.
         
         Args:
             document_name: Name of the document being processed
         """
-        progress_msg = f"Processing document: {document_name}"
+        progress_msg = f"Creating document as database row: {document_name}"
         print(f"📄 {progress_msg}")
         logger.info(progress_msg)
         self._notify_log(progress_msg, "INFO")
         self._notify_progress(progress_msg)
 
     def log_document_success(self, document_name: str, page_id: str) -> None:
-        """Log successful document processing.
+        """Log successful document processing as database row.
         
         Args:
             document_name: Name of the successfully processed document
@@ -249,14 +227,17 @@ class HierarchicalProgressTracker:
         self.successful_documents += 1
         
         page_url = f"https://notion.so/{page_id.replace('-', '')}"
-        success_msg = f"Document processed: {document_name}"
+        success_msg = f"Document created as database row: {document_name}"
         print(f"✓ {success_msg} -> {page_url}")
         logger.info(f"{success_msg} -> {page_url}")
         self._notify_log(success_msg, "INFO")
         self._notify_progress(success_msg)
+        self._notify_statistics()
 
     def log_document_error(self, document_name: str, error: str) -> None:
-        """Log document processing error.
+        """Log document processing error (no database row created).
+        
+        Failed documents are logged but do not create Notion entries.
         
         Args:
             document_name: Name of the document that failed
@@ -266,11 +247,12 @@ class HierarchicalProgressTracker:
         self.failed_documents += 1
         self.failed_files.append((document_name, error))
         
-        error_msg = f"Document failed: {document_name} - {error}"
+        error_msg = f"Document failed (no database row created): {document_name} - {error}"
         print(f"✗ {error_msg}")
         logger.error(f"Document processing failed: {document_name}", extra={"error": error})
         self._notify_log(error_msg, "ERROR")
         self._notify_progress(f"Failed: {document_name}")
+        self._notify_statistics()
 
     def log_folder_error(self, folder_path: str, folder_name: str, error: str) -> None:
         """Log folder processing error.
@@ -291,18 +273,22 @@ class HierarchicalProgressTracker:
     def log_progress_summary(self) -> None:
         """Log current progress summary."""
         folder_progress = f"{self.folders_created}/{self.total_folders} folders"
-        document_progress = f"{self.documents_processed}/{self.total_documents} documents"
-        database_progress = f"{self.databases_created} databases, {self.database_entries_added} entries"
+        document_progress = f"{self.successful_documents}/{self.total_documents} documents"
+        failed_progress = f"{self.failed_documents} failed" if self.failed_documents > 0 else ""
         
-        summary_msg = f"Progress: {folder_progress}, {document_progress}, {database_progress}"
+        summary_parts = [folder_progress, document_progress]
+        if failed_progress:
+            summary_parts.append(failed_progress)
+        
+        summary_msg = f"Progress: {', '.join(summary_parts)}"
         print(f"📊 {summary_msg}")
         logger.info(summary_msg)
 
     def generate_hierarchical_report(self) -> HierarchicalMigrationReport:
-        """Generate comprehensive hierarchical migration report.
+        """Generate hierarchical migration report with external tracking only.
         
         Returns:
-            HierarchicalMigrationReport with detailed statistics
+            HierarchicalMigrationReport with statistics (no Notion-stored status)
         """
         duration = time.time() - self.start_time
         root_page_url = f"https://notion.so/{self.root_page_id.replace('-', '')}"
@@ -312,8 +298,6 @@ class HierarchicalProgressTracker:
             total_documents=self.total_documents,
             folders_created=self.folders_created,
             documents_processed=self.documents_processed,
-            databases_created=self.databases_created,
-            database_entries_added=self.database_entries_added,
             successful_documents=self.successful_documents,
             failed_documents=self.failed_documents,
             failed_files=self.failed_files,

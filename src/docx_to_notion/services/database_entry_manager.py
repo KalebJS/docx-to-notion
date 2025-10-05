@@ -1,22 +1,26 @@
 """Service for managing database entries in embedded databases."""
 
 import logging
-from datetime import datetime
-from typing import Any
+from typing import TYPE_CHECKING
 
 from notion_client import Client
 from notion_client.errors import APIResponseError
+
+from ..models.database import FolderPageResult
+
+if TYPE_CHECKING:
+    from .embedded_database_creator import EmbeddedDatabaseCreator
 
 
 logger = logging.getLogger(__name__)
 
 
 class DatabaseEntryManager:
-    """Manages database entries for both subfolders and documents.
+    """Creates pages directly as database rows with appropriate content.
     
-    This service handles adding entries to folder databases for both subfolders
-    and documents, with proper linking to their corresponding Notion pages.
-    It also manages status updates for tracking processing results.
+    This service creates folder and document pages as database rows, where
+    the page IS the database row. Folder pages contain inline databases,
+    and document pages contain the converted content blocks.
     """
     
     def __init__(self, notion_client: Client) -> None:
@@ -27,226 +31,141 @@ class DatabaseEntryManager:
         """
         self.notion_client: Client = notion_client
     
-    def add_folder_entry(
-        self, 
-        database_id: str, 
-        folder_name: str, 
-        folder_page_id: str,
-        last_modified: datetime | None = None
-    ) -> str:
-        """Add folder entry to database with proper linking.
+    def create_folder_page_in_database(
+        self,
+        database_id: str,
+        folder_name: str,
+        database_creator: "EmbeddedDatabaseCreator"
+    ) -> FolderPageResult:
+        """Create a folder page as a database row with inline database content.
         
-        Creates a database entry for a subfolder that links the Name property
-        to the folder's Notion page, enabling navigation through the hierarchy.
+        This is the key method that creates a page in the database (making it a row)
+        and then adds an inline database as the page's content. The page IS the
+        database row - clicking the row opens this page.
         
         Args:
-            database_id: ID of the parent folder's database
-            folder_name: Name of the folder to add
-            folder_page_id: ID of the folder's Notion page
-            last_modified: Optional last modified timestamp from file system
+            database_id: Parent database ID where this folder row will be created
+            folder_name: Name of the folder (becomes the Name property/title)
+            database_creator: Service to create the inline database within the page
             
         Returns:
-            Page ID of the created database entry
+            FolderPageResult with page_id, database_id, and page_title
             
         Raises:
-            APIResponseError: If entry creation fails
+            APIResponseError: If page or database creation fails
         """
-        logger.info(f"Adding folder entry '{folder_name}' to database {database_id}")
+        logger.info(f"Creating folder page '{folder_name}' as database row in {database_id}")
         
         try:
-            # Build properties dictionary
-            # Format page ID for Notion URL (remove dashes)
-            page_id_for_url = folder_page_id.replace("-", "")
-            
-            properties: dict[str, Any] = {
-                "Name": {
-                    "title": [
-                        {
-                            "type": "text",
-                            "text": {
-                                "content": folder_name,
-                                "link": {"url": f"https://notion.so/{page_id_for_url}"}
-                            }
-                        }
-                    ]
+            # Step 1: Create page in database (this makes it a database row)
+            page_response = self.notion_client.pages.create(
+                parent={
+                    "type": "database_id",
+                    "database_id": database_id
                 },
-                "Type": {
-                    "select": {"name": "Folder"}
-                },
-                "Status": {
-                    "select": {"name": "Processed"}
-                }
-            }
-            
-            # Only add Last Modified if we have a valid date
-            if last_modified:
-                properties["Last Modified"] = {
-                    "date": {
-                        "start": last_modified.isoformat()
-                    }
-                }
-            
-            # Create the database entry with linked Name property
-            entry_response = self.notion_client.pages.create(
-                parent={"database_id": database_id},
-                properties=properties
-            )
-            
-            entry_page_id = entry_response["id"]
-            logger.info(f"Successfully created folder entry {entry_page_id} for '{folder_name}'")
-            
-            return entry_page_id
-            
-        except APIResponseError as e:
-            logger.error(f"Failed to create folder entry '{folder_name}' in database {database_id}: {e}")
-            raise
-    
-    def add_document_entry(
-        self, 
-        database_id: str, 
-        document_name: str, 
-        document_page_id: str,
-        status: str = "Processed",
-        last_modified: datetime | None = None
-    ) -> str:
-        """Add document entry to database with page link.
-        
-        Creates a database entry for a document that links the Name property
-        to the document's Notion page, enabling access to the full content.
-        
-        Args:
-            database_id: ID of the parent folder's database
-            document_name: Name of the document to add
-            document_page_id: ID of the document's Notion page
-            status: Processing status (default: "Processed")
-            last_modified: Optional last modified timestamp from file system
-            
-        Returns:
-            Page ID of the created database entry
-            
-        Raises:
-            APIResponseError: If entry creation fails
-        """
-        logger.info(f"Adding document entry '{document_name}' to database {database_id}")
-        
-        try:
-            # Build properties dictionary
-            # Format page ID for Notion URL (remove dashes)
-            page_id_for_url = document_page_id.replace("-", "")
-            
-            properties: dict[str, Any] = {
-                "Name": {
-                    "title": [
-                        {
-                            "type": "text",
-                            "text": {
-                                "content": document_name,
-                                "link": {"url": f"https://notion.so/{page_id_for_url}"}
-                            }
-                        }
-                    ]
-                },
-                "Type": {
-                    "select": {"name": "Document"}
-                },
-                "Status": {
-                    "select": {"name": status}
-                }
-            }
-            
-            # Only add Last Modified if we have a valid date
-            if last_modified:
-                properties["Last Modified"] = {
-                    "date": {
-                        "start": last_modified.isoformat()
-                    }
-                }
-            
-            # Create the database entry with linked Name property
-            entry_response = self.notion_client.pages.create(
-                parent={"database_id": database_id},
-                properties=properties
-            )
-            
-            entry_page_id = entry_response["id"]
-            logger.info(f"Successfully created document entry {entry_page_id} for '{document_name}'")
-            
-            return entry_page_id
-            
-        except APIResponseError as e:
-            logger.error(f"Failed to create document entry '{document_name}' in database {database_id}: {e}")
-            raise
-    
-    def update_entry_status(
-        self, 
-        entry_page_id: str, 
-        status: str, 
-        error_message: str | None = None
-    ) -> None:
-        """Update the status of a database entry.
-        
-        Updates the Status property of an existing database entry, typically
-        used to mark entries as "Failed" or "Skipped" when processing errors occur.
-        
-        Args:
-            entry_page_id: ID of the database entry page to update
-            status: New status value ("Processed", "Failed", or "Skipped")
-            error_message: Optional error message for logging
-            
-        Raises:
-            APIResponseError: If status update fails
-        """
-        logger.info(f"Updating entry {entry_page_id} status to '{status}'")
-        
-        if error_message:
-            logger.warning(f"Entry {entry_page_id} status update reason: {error_message}")
-        
-        try:
-            _ = self.notion_client.pages.update(
-                page_id=entry_page_id,
                 properties={
-                    "Status": {
-                        "select": {"name": status}
+                    "Name": {
+                        "title": [{"type": "text", "text": {"content": folder_name}}]
+                    },
+                    "Type": {
+                        "select": {"name": "Folder"}
                     }
                 }
             )
             
-            logger.info(f"Successfully updated entry {entry_page_id} status to '{status}'")
+            page_id = page_response["id"]
+            logger.info(f"Successfully created folder page {page_id} for '{folder_name}'")
+            
+            # Step 2: Add inline database as content to this page
+            child_database_id = database_creator.create_inline_database(
+                parent_page_id=page_id,
+                database_title="Contents"
+            )
+            
+            logger.info(f"Successfully created inline database {child_database_id} in folder page {page_id}")
+            
+            return FolderPageResult(
+                page_id=page_id,
+                database_id=child_database_id,
+                page_title=folder_name
+            )
             
         except APIResponseError as e:
-            logger.error(f"Failed to update entry {entry_page_id} status to '{status}': {e}")
+            logger.error(f"Failed to create folder page '{folder_name}' as database row in {database_id}: {e} - No page created")
             raise
     
-    def validate_entry_creation(self, entry_page_id: str, expected_type: str) -> bool:
-        """Validate that a database entry was created successfully.
+    def create_document_page_in_database(
+        self,
+        database_id: str,
+        document_name: str,
+        blocks: list[dict[str, object]]
+    ) -> str:
+        """Create a document page as a database row with content blocks.
+        
+        Creates a page in the database (making it a row) and adds the
+        converted document content as the page's blocks. The page IS the
+        database row - clicking the row opens this page with its content.
+        
+        Handles documents with >100 blocks by creating the page first with
+        the first 100 blocks, then appending remaining blocks in chunks.
         
         Args:
-            entry_page_id: ID of the entry page to validate
-            expected_type: Expected Type value ("Folder" or "Document")
+            database_id: Parent database ID where this document row will be created
+            document_name: Name of the document (becomes the Name property/title)
+            blocks: Notion blocks containing the converted document content
             
         Returns:
-            True if entry exists with correct properties, False otherwise
+            Page ID of the created document page
+            
+        Raises:
+            APIResponseError: If page creation fails
         """
+        logger.info(f"Creating document page '{document_name}' as database row in {database_id}")
+        
         try:
-            entry_info = self.notion_client.pages.retrieve(entry_page_id)
-            properties = entry_info.get("properties", {})
+            # Notion API limit: 100 blocks per request
+            MAX_BLOCKS_PER_REQUEST = 100
             
-            # Check if Type property matches expected value
-            type_property = properties.get("Type", {})
-            if type_property.get("select", {}).get("name") != expected_type:
-                logger.warning(f"Entry {entry_page_id} has incorrect type")
-                return False
+            # Step 1: Create page in database with first batch of blocks
+            initial_blocks = blocks[:MAX_BLOCKS_PER_REQUEST]
             
-            # Check if Name property exists and has content
-            name_property = properties.get("Name", {})
-            title_content = name_property.get("title", [])
-            if not title_content:
-                logger.warning(f"Entry {entry_page_id} has empty Name property")
-                return False
+            page_response = self.notion_client.pages.create(
+                parent={
+                    "type": "database_id",
+                    "database_id": database_id
+                },
+                properties={
+                    "Name": {
+                        "title": [{"type": "text", "text": {"content": document_name}}]
+                    },
+                    "Type": {
+                        "select": {"name": "Document"}
+                    }
+                },
+                children=initial_blocks  # Add content directly during creation
+            )
+            
+            page_id = page_response["id"]
+            logger.info(f"Successfully created document page {page_id} for '{document_name}'")
+            
+            # Step 2: If there are more blocks, append them in chunks
+            if len(blocks) > MAX_BLOCKS_PER_REQUEST:
+                remaining_blocks = blocks[MAX_BLOCKS_PER_REQUEST:]
+                logger.info(f"Appending {len(remaining_blocks)} additional blocks to document page {page_id}")
                 
-            logger.debug(f"Entry {entry_page_id} validated successfully")
-            return True
+                # Append remaining blocks in chunks
+                for i in range(0, len(remaining_blocks), MAX_BLOCKS_PER_REQUEST):
+                    chunk = remaining_blocks[i:i + MAX_BLOCKS_PER_REQUEST]
+                    _ = self.notion_client.blocks.children.append(
+                        block_id=page_id,
+                        children=chunk
+                    )
+                    logger.debug(f"Appended chunk of {len(chunk)} blocks to page {page_id}")
+                
+                logger.info(f"Successfully appended all remaining blocks to document page {page_id}")
+            
+            return page_id
             
         except APIResponseError as e:
-            logger.error(f"Failed to validate entry {entry_page_id}: {e}")
-            return False
+            logger.error(f"Failed to create document page '{document_name}' as database row in {database_id}: {e} - No page created")
+            raise

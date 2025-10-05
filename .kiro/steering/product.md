@@ -6,11 +6,14 @@ DOCX to Notion Migration Tool - A Python application that migrates Microsoft Wor
 
 - Recursively scans folders for DOCX files
 - Converts DOCX → Markdown → Notion blocks
-- Creates hierarchical Notion structure with embedded databases
-- Each folder becomes a Notion page with an embedded database tracking its contents
+- Creates hierarchical Notion structure using database-as-storage model
+- All content (folders and documents) stored as database rows that are also full pages
+- Each folder page contains an inline database showing its immediate children
+- Document pages contain the converted DOCX content
 - Preserves parent-child relationships matching source folder structure
 - Handles images, rate limiting, retries, and error recovery
 - Provides real-time progress tracking and detailed migration reports
+- No status tracking in Notion - clean, content-focused databases
 
 ## Key Features
 
@@ -19,11 +22,14 @@ DOCX to Notion Migration Tool - A Python application that migrates Microsoft Wor
 - **Traditional CLI**: Command-line interface for automation, scripting, and CI/CD integration
 
 ### Migration Capabilities
-- Hierarchical page structure with embedded databases per folder
+- Database-as-storage architecture where rows ARE pages (not links to pages)
+- Hierarchical page structure with inline databases per folder
+- Simplified database schema (Name and Type only, no status tracking)
 - Batch processing with configurable batch sizes
 - Automatic retry with exponential backoff
 - Rate limiting to respect Notion API constraints
 - Comprehensive error handling and logging
+- Failed conversions don't create partial entries (atomic operations)
 - Root page title preservation option
 - Support for environment variables, JSON configuration, and CLI arguments
 

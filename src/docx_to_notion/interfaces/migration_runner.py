@@ -19,6 +19,7 @@ class MigrationRunner:
         config: HierarchicalConfig,
         progress_callback: Callable[[int, int, str], None] | None = None,
         log_callback: Callable[[str, str], None] | None = None,
+        statistics_callback: Callable[[int, int, int, int, int], None] | None = None,
     ):
         """Initialize migration runner.
 
@@ -26,10 +27,12 @@ class MigrationRunner:
             config: Validated hierarchical configuration
             progress_callback: Optional callback for progress updates (current, total, status)
             log_callback: Optional callback for log messages (message, level)
+            statistics_callback: Optional callback for statistics updates (folders_current, folders_total, documents_current, documents_total, errors)
         """
         self.config: HierarchicalConfig = config
         self.progress_callback: Callable[[int, int, str], None] | None = progress_callback
         self.log_callback: Callable[[str, str], None] | None = log_callback
+        self.statistics_callback: Callable[[int, int, int, int, int], None] | None = statistics_callback
         self.orchestrator: HierarchicalMigrationOrchestrator | None = None
 
     def validate_root_page(self) -> None:
@@ -49,7 +52,8 @@ class MigrationRunner:
         self.orchestrator = HierarchicalMigrationOrchestrator(
             self.config,
             progress_callback=self.progress_callback,
-            log_callback=self.log_callback
+            log_callback=self.log_callback,
+            statistics_callback=self.statistics_callback
         )
 
         logger.info("Validating root page accessibility")

@@ -147,14 +147,10 @@ class ProgressDisplay(Widget):
         for line in report_lines:
             # Make root page URL clickable if present
             if "Root page URL:" in line and report.root_page_url:
+                # Use the report's root_page_url directly to avoid parsing issues
                 url = report.root_page_url
-                # Extract just the URL part from the line
-                parts = line.split("Root page URL:")
-                if len(parts) == 2:
-                    url_part = parts[1].strip()
-                    report_text.append(f"Root page URL:        [link={url_part}]{url_part}[/link]")
-                else:
-                    report_text.append(line)
+                # Create a simple non-clickable display since Textual link markup can be problematic
+                report_text.append(f"Root page URL:        {url}")
             # Highlight failed files in red
             elif line.strip().startswith("•"):
                 report_text.append(f"[red]{line}[/red]")

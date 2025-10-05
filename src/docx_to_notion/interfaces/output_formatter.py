@@ -27,12 +27,11 @@ class OutputFormatter:
         lines.append(f"Total folders:        {report.total_folders}")
         lines.append(f"Total documents:      {report.total_documents}")
         lines.append(f"Folders created:      {report.folders_created}")
+        lines.append(f"Successful documents: {report.successful_documents}")
         lines.append(
             f"Documents processed:  {report.documents_processed} "
             f"({OutputFormatter.calculate_percentage(report.successful_documents, report.total_documents)}% successful)"
         )
-        lines.append(f"Databases created:    {report.databases_created}")
-        lines.append(f"Database entries:     {report.database_entries_added}")
         lines.append(f"Failed documents:     {report.failed_documents}")
         lines.append("")
 
@@ -74,8 +73,6 @@ class OutputFormatter:
             "documents_processed": str(report.documents_processed),
             "successful_documents": str(report.successful_documents),
             "success_rate": f"{OutputFormatter.calculate_percentage(report.successful_documents, report.total_documents)}%",
-            "databases_created": str(report.databases_created),
-            "database_entries_added": str(report.database_entries_added),
             "failed_documents": str(report.failed_documents),
             "duration": OutputFormatter.format_duration(report.duration_seconds),
         }

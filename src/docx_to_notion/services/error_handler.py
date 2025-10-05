@@ -21,7 +21,9 @@ class ErrorHandler:
     """Handles errors and determines retry/skip/abort actions.
     
     This class centralizes error handling logic and implements retry strategies
-    with exponential backoff for transient errors.
+    with exponential backoff for transient errors. Pages are created atomically
+    as database rows - either the page is created successfully or it's not created
+    at all. There are no partial states or orphaned pages to clean up.
     
     Attributes:
         max_retries: Maximum number of retry attempts for transient errors
@@ -44,17 +46,18 @@ class ErrorHandler:
         """Handle DOCX conversion errors.
         
         Conversion errors are typically permanent (corrupted files, unsupported
-        features), so they result in skipping the file rather than retrying.
+        features), so they result in skipping the file. No database row is created
+        for failed conversions - the page either exists or it doesn't.
         
         Args:
             file_path: Path to the file that failed conversion
             error: The exception that occurred
             
         Returns:
-            ErrorAction indicating to skip the file
+            ErrorAction indicating to skip the file (no database row created)
         """
         error_msg = f"Conversion failed for {file_path}: {str(error)}"
-        logger.error(error_msg)
+        logger.error(f"{error_msg} - No database row will be created")
         
         return ErrorAction(
             action="skip",
@@ -71,7 +74,8 @@ class ErrorHandler:
         
         Implements retry logic for transient errors (rate limits, network issues,
         server errors) and fails fast for permanent errors (authentication,
-        not found, invalid data).
+        not found, invalid data). Pages are created atomically - either the
+        database row is created successfully or it's not created at all.
         
         Args:
             error: The exception that occurred
@@ -115,11 +119,11 @@ class ErrorHandler:
         
         # Check for not found errors (404)
         if "404" in error_str or "not found" in error_str.lower():
-            logger.error(f"Resource not found: {error_str}")
+            logger.error(f"Resource not found: {error_str} - No database row will be created")
             return ErrorAction(
                 action="skip",
                 wait_seconds=0,
-                message="Resource not found - skipping"
+                message="Resource not found - skipping (no database row created)"
             )
         
         # Check for server errors (500, 502, 503) - these are retryable
@@ -166,12 +170,12 @@ class ErrorHandler:
                     message="Network error retries exhausted - skipping"
                 )
         
-        # Unknown error - skip to be safe
-        logger.error(f"Unknown API error ({error_type}): {error_str}")
+        # Unknown error - skip to be safe (no database row created)
+        logger.error(f"Unknown API error ({error_type}): {error_str} - No database row will be created")
         return ErrorAction(
             action="skip",
             wait_seconds=0,
-            message=f"Unknown error: {error_str}"
+            message=f"Unknown error: {error_str} (no database row created)"
         )
     
     def should_retry(self, error: Exception, attempt: int) -> bool:
