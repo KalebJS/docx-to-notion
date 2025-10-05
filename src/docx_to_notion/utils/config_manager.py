@@ -129,6 +129,10 @@ class ConfigManager:
             "image_upload_mode": os.getenv("IMAGE_UPLOAD_MODE", "notion"),
             "external_storage_url": os.getenv("EXTERNAL_STORAGE_URL"),
             "log_level": os.getenv("LOG_LEVEL", "INFO"),
+            "openrouter_api_key": os.getenv("OPENROUTER_API_KEY"),
+            "enable_ai_optimization": os.getenv("ENABLE_AI_OPTIMIZATION", "false").lower() == "true",
+            "ai_model": os.getenv("AI_MODEL", "google/gemini-2.5-flash-preview-09-2025"),
+            "ai_optimization_timeout": int(os.getenv("AI_OPTIMIZATION_TIMEOUT", "30")),
         }
         
         logger.debug("Hierarchical configuration loaded from environment variables")

@@ -34,6 +34,19 @@ class OutputFormatter:
         )
         lines.append(f"Failed documents:     {report.failed_documents}")
         lines.append("")
+        
+        # AI optimization statistics (if any optimizations were attempted)
+        if report.ai_optimizations_attempted > 0:
+            lines.append("AI Optimization:")
+            lines.append(f"  Attempted:          {report.ai_optimizations_attempted}")
+            lines.append(f"  Successful:         {report.ai_optimizations_successful}")
+            lines.append(f"  Failed (fallback):  {report.ai_optimizations_failed}")
+            success_rate = OutputFormatter.calculate_percentage(
+                report.ai_optimizations_successful, 
+                report.ai_optimizations_attempted
+            )
+            lines.append(f"  Success rate:       {success_rate}%")
+            lines.append("")
 
         # Root page information
         if report.root_page_url:

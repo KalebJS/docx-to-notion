@@ -49,6 +49,12 @@ def run_migration(args: argparse.Namespace) -> int:
         # Set preserve_root_title from command-line argument (default is True)
         config.preserve_root_title = args.preserve_root_title if hasattr(args, 'preserve_root_title') else True
         
+        # Set AI optimization settings from command-line arguments if provided
+        if hasattr(args, 'enable_ai_optimization') and args.enable_ai_optimization:
+            config.enable_ai_optimization = True
+        if hasattr(args, 'openrouter_api_key') and args.openrouter_api_key:
+            config.openrouter_api_key = args.openrouter_api_key
+        
         # Validate configuration (hierarchical config validates itself)
         print("Validating configuration...")
         try:
@@ -75,6 +81,10 @@ def run_migration(args: argparse.Namespace) -> int:
         logger.info(f"Batch size: {config.batch_size}")
         logger.info(f"Retry limit: {config.retry_limit}")
         logger.info(f"Log level: {config.log_level}")
+        logger.info(f"AI optimization: {'enabled' if config.enable_ai_optimization else 'disabled'}")
+        if config.enable_ai_optimization:
+            logger.info(f"AI model: {config.ai_model}")
+            logger.info(f"AI timeout: {config.ai_optimization_timeout}s")
         
         print(f"✓ Configuration loaded successfully")
         print(f"  Source folder: {config.source_folder}")
@@ -83,6 +93,10 @@ def run_migration(args: argparse.Namespace) -> int:
         print(f"  Batch size: {config.batch_size}")
         print(f"  Retry limit: {config.retry_limit}")
         print(f"  Log level: {config.log_level}")
+        print(f"  AI optimization: {'enabled' if config.enable_ai_optimization else 'disabled'}")
+        if config.enable_ai_optimization:
+            print(f"  AI model: {config.ai_model}")
+            print(f"  AI timeout: {config.ai_optimization_timeout}s")
         print()
         
         # Create migration runner with log callback

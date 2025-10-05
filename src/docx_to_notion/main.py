@@ -78,6 +78,19 @@ Examples:
     )
 
     parser.add_argument(
+        "--enable-ai-optimization",
+        action="store_true",
+        help="Enable AI-powered markdown optimization using OpenRouter (default: False)",
+    )
+
+    parser.add_argument(
+        "--openrouter-api-key",
+        type=str,
+        default=None,
+        help="OpenRouter API key for AI optimization (can also be set via OPENROUTER_API_KEY env var)",
+    )
+
+    parser.add_argument(
         "--tui",
         action="store_true",
         help="Launch interactive TUI mode instead of CLI",

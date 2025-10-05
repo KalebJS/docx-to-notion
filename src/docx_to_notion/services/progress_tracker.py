@@ -129,6 +129,11 @@ class HierarchicalProgressTracker:
         self.successful_documents = 0
         self.failed_documents = 0
         
+        # AI optimization tracking
+        self.ai_optimizations_attempted = 0
+        self.ai_optimizations_successful = 0
+        self.ai_optimizations_failed = 0
+        
         # Error tracking
         self.failed_files: List[Tuple[str, str]] = []
         
@@ -167,7 +172,9 @@ class HierarchicalProgressTracker:
                 folders_total=self.total_folders,
                 documents_current=self.successful_documents,
                 documents_total=self.total_documents,
-                errors=self.failed_documents
+                errors=self.failed_documents,
+                ai_optimizations=self.ai_optimizations_attempted,
+                ai_successes=self.ai_optimizations_successful
             )
 
     def log_folder_creation_start(self, folder_path: str, folder_name: str) -> None:
@@ -215,6 +222,43 @@ class HierarchicalProgressTracker:
         logger.info(progress_msg)
         self._notify_log(progress_msg, "INFO")
         self._notify_progress(progress_msg)
+    
+    def log_ai_optimization_start(self, document_name: str) -> None:
+        """Log the start of AI optimization for a document.
+        
+        Args:
+            document_name: Name of the document being optimized
+        """
+        self.ai_optimizations_attempted += 1
+        progress_msg = f"Optimizing with AI: {document_name}"
+        logger.info(progress_msg)
+        self._notify_log(progress_msg, "INFO")
+        self._notify_progress(progress_msg)
+    
+    def log_ai_optimization_success(self, document_name: str) -> None:
+        """Log successful AI optimization for a document.
+        
+        Args:
+            document_name: Name of the document that was optimized
+        """
+        self.ai_optimizations_successful += 1
+        progress_msg = f"AI optimization complete: {document_name}"
+        logger.info(progress_msg)
+        self._notify_log(progress_msg, "INFO")
+        self._notify_statistics()
+    
+    def log_ai_optimization_fallback(self, document_name: str, reason: str) -> None:
+        """Log AI optimization fallback (using original markdown).
+        
+        Args:
+            document_name: Name of the document
+            reason: Reason for fallback
+        """
+        self.ai_optimizations_failed += 1
+        warning_msg = f"AI optimization fallback for {document_name}: {reason}"
+        logger.warning(warning_msg)
+        self._notify_log(warning_msg, "WARNING")
+        self._notify_statistics()
 
     def log_document_success(self, document_name: str, page_id: str) -> None:
         """Log successful document processing as database row.
@@ -302,7 +346,10 @@ class HierarchicalProgressTracker:
             failed_documents=self.failed_documents,
             failed_files=self.failed_files,
             duration_seconds=duration,
-            root_page_url=root_page_url
+            root_page_url=root_page_url,
+            ai_optimizations_attempted=self.ai_optimizations_attempted,
+            ai_optimizations_successful=self.ai_optimizations_successful,
+            ai_optimizations_failed=self.ai_optimizations_failed
         )
         
         return report

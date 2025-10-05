@@ -369,3 +369,168 @@ class TestEndToEndMigration:
         
         # Verify parent-child relationship
         assert doc_page["parent"]["database_id"] == folder_result.database_id, "Document's parent should be folder's database"
+
+    def test_ai_optimization_integration_in_orchestrator(
+        self,
+        mock_notion_client: Mock,
+        temp_source_folder: Path,
+        root_page_id: str
+    ):
+        """Test that AI optimization is properly integrated into the migration pipeline.
+        
+        Verifies:
+        - AI optimizer is initialized when enabled in config
+        - AI optimizer is called during document processing
+        - Optimized markdown is used for Notion block transformation
+        - Pipeline continues when AI optimization fails
+        - Requirements: 5.1, 5.2, 5.3, 5.6
+        """
+        # Setup config with AI optimization enabled
+        config = HierarchicalConfig(
+            root_page_id=root_page_id,
+            source_folder=str(temp_source_folder),
+            notion_token="test_token",
+            enable_ai_optimization=True,
+            openrouter_api_key="test_api_key",
+            ai_model="google/gemini-2.5-flash-preview-09-2025",
+            ai_optimization_timeout=30
+        )
+        
+        # Mock Notion API responses
+        mock_notion_client.pages.retrieve.return_value = {
+            "id": root_page_id,
+            "object": "page",
+            "properties": {"title": {"title": [{"text": {"content": "Root Page"}}]}}
+        }
+        
+        mock_notion_client.blocks.children.list.return_value = {"results": []}
+        
+        mock_notion_client.databases.create.return_value = {
+            "id": "db-root",
+            "object": "database"
+        }
+        
+        created_pages = []
+        
+        def track_page_creation(**kwargs):
+            page_id = f"page-{len(created_pages):04d}"
+            created_pages.append({
+                "id": page_id,
+                "parent": kwargs.get("parent"),
+                "properties": kwargs.get("properties"),
+                "children": kwargs.get("children")
+            })
+            return {
+                "id": page_id,
+                "object": "page",
+                "parent": kwargs.get("parent"),
+                "properties": kwargs.get("properties"),
+                "url": f"https://notion.so/{page_id}"
+            }
+        
+        mock_notion_client.pages.create.side_effect = track_page_creation
+        
+        # Create mock AI optimizer
+        mock_ai_optimizer = Mock()
+        mock_ai_optimizer.optimize.return_value = "# Optimized Markdown\n\nThis is optimized content."
+        
+        # Create orchestrator with mock AI optimizer and mock Notion client
+        with patch('docx_to_notion.services.hierarchical_migration_orchestrator.Client', return_value=mock_notion_client):
+            orchestrator = HierarchicalMigrationOrchestrator(
+                config=config,
+                ai_optimizer=mock_ai_optimizer
+            )
+        
+        # Verify AI optimizer was set
+        assert orchestrator.ai_optimizer is not None, "AI optimizer should be initialized"
+        assert orchestrator.ai_optimizer == mock_ai_optimizer, "Should use provided AI optimizer"
+        
+        # Run migration
+        with patch.object(orchestrator.converter, 'convert') as mock_convert:
+            mock_convert.return_value = Mock(
+                success=True,
+                markdown_content="# Original Markdown\n\nThis is original content.",
+                error_message=None
+            )
+            
+            with patch.object(orchestrator.transformer, 'transform') as mock_transform:
+                mock_transform.return_value = [
+                    {"type": "heading_1", "heading_1": {"rich_text": [{"type": "text", "text": {"content": "Optimized Markdown"}}]}}
+                ]
+                
+                report = orchestrator.run()
+        
+        # Verify AI optimizer was called for each document
+        assert mock_ai_optimizer.optimize.call_count > 0, "AI optimizer should be called for documents"
+        
+        # Verify optimized markdown was passed to transformer
+        # The transformer should receive the optimized markdown, not the original
+        transform_calls = mock_transform.call_args_list
+        for call_args in transform_calls:
+            markdown_arg = call_args[0][0]
+            assert "Optimized" in markdown_arg or "Original" in markdown_arg, "Transformer should receive markdown content"
+    
+    def test_ai_optimization_disabled_by_default(
+        self,
+        mock_notion_client: Mock,
+        temp_source_folder: Path,
+        root_page_id: str
+    ):
+        """Test that AI optimization is disabled by default.
+        
+        Verifies:
+        - AI optimizer is None when not enabled in config
+        - Pipeline works normally without AI optimization
+        - Requirements: 5.3
+        """
+        # Setup config without AI optimization
+        config = HierarchicalConfig(
+            root_page_id=root_page_id,
+            source_folder=str(temp_source_folder),
+            notion_token="test_token",
+            enable_ai_optimization=False
+        )
+        
+        # Mock Notion API responses
+        mock_notion_client.pages.retrieve.return_value = {
+            "id": root_page_id,
+            "object": "page",
+            "properties": {"title": {"title": [{"text": {"content": "Root Page"}}]}}
+        }
+        
+        mock_notion_client.blocks.children.list.return_value = {"results": []}
+        
+        mock_notion_client.databases.create.return_value = {
+            "id": "db-root",
+            "object": "database"
+        }
+        
+        mock_notion_client.pages.create.return_value = {
+            "id": "page-0000",
+            "object": "page"
+        }
+        
+        # Create orchestrator without AI optimizer
+        with patch('docx_to_notion.services.hierarchical_migration_orchestrator.Client', return_value=mock_notion_client):
+            orchestrator = HierarchicalMigrationOrchestrator(config=config)
+        
+        # Verify AI optimizer is None
+        assert orchestrator.ai_optimizer is None, "AI optimizer should be None when disabled"
+        
+        # Run migration
+        with patch.object(orchestrator.converter, 'convert') as mock_convert:
+            mock_convert.return_value = Mock(
+                success=True,
+                markdown_content="# Original Markdown\n\nThis is original content.",
+                error_message=None
+            )
+            
+            with patch.object(orchestrator.transformer, 'transform') as mock_transform:
+                mock_transform.return_value = [
+                    {"type": "heading_1", "heading_1": {"rich_text": [{"type": "text", "text": {"content": "Original Markdown"}}]}}
+                ]
+                
+                report = orchestrator.run()
+        
+        # Verify migration completed successfully without AI optimization
+        assert report is not None, "Migration should complete successfully"

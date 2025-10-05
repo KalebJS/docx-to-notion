@@ -13,12 +13,14 @@ A Python command-line tool that migrates DOCX documents to Notion pages while pr
 - �️  **Image Support**: Extracts and uploads images from DOCX files
 - ⚡ **Rate Limiting**: Respects Notion API limits automatically
 - 🛡️ **Error Handling**: Graceful error handling with detailed logging
+- 🤖 **AI-Powered Optimization** (Optional): Multimodal AI enhancement for better Notion formatting using Google Gemini
 
 ## Table of Contents
 
 - [Installation](#installation)
 - [Notion Setup](#notion-setup)
 - [Configuration](#configuration)
+- [AI-Powered Markdown Optimization](#ai-powered-markdown-optimization)
 - [Usage](#usage)
   - [TUI Mode (Interactive Interface)](#tui-mode-interactive-interface)
   - [CLI Mode (Command-Line Interface)](#cli-mode-command-line-interface)
@@ -35,6 +37,15 @@ This project uses [uv](https://github.com/astral-sh/uv) for fast, reliable Pytho
 
 - Python 3.13 or higher
 - uv package manager
+- **LibreOffice** (required for AI optimization feature)
+  - macOS: `brew install --cask libreoffice`
+  - Linux: `apt-get install libreoffice` or `yum install libreoffice`
+  - Windows: Download from [libreoffice.org](https://www.libreoffice.org/)
+- **Poppler** (required for AI optimization feature)
+  - macOS: `brew install poppler`
+  - Linux: `apt-get install poppler-utils` or `yum install poppler-utils`
+  - Windows: Download from [poppler for Windows](http://blog.alivate.com.au/poppler-windows/)
+- Note: AI optimization will gracefully fall back to original markdown if system requirements are not met
 
 ### Install uv
 
@@ -165,6 +176,203 @@ The tool can be configured using environment variables or a JSON configuration f
 | `image_upload_mode` | No | notion | How to handle images: `notion` or `external` |
 | `external_storage_url` | No | - | Base URL for external image storage (if using `external` mode) |
 | `log_level` | No | INFO | Logging verbosity: `DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL` |
+| `enable_ai_optimization` | No | false | Enable AI-powered markdown optimization for better Notion formatting |
+| `openrouter_api_key` | No | - | OpenRouter API key (required if AI optimization is enabled) |
+| `ai_model` | No | google/gemini-2.5-flash-preview-09-2025 | AI model to use for optimization |
+| `ai_optimization_timeout` | No | 30 | Timeout in seconds for AI optimization requests |
+
+## AI-Powered Markdown Optimization
+
+The tool includes an optional AI-powered optimization feature that enhances the markdown conversion for better Notion rendering. This feature uses multimodal AI (Google Gemini 2.5 Flash Preview via OpenRouter) to analyze both the converted markdown text and a PDF rendering of the original DOCX file, producing optimized markdown that better preserves the original document's visual structure and formatting.
+
+### How It Works
+
+1. **DOCX to Markdown**: Standard conversion using MarkItDown
+2. **DOCX to PDF**: Temporary PDF created for visual reference
+3. **AI Analysis**: Both markdown and PDF sent to Google Gemini via OpenRouter
+4. **Optimization**: AI returns improved markdown formatted for Notion
+5. **Fallback**: If optimization fails, original markdown is used (no migration failures)
+
+### Benefits
+
+- **Better Formatting**: Preserves visual structure from original DOCX
+- **Smarter Headings**: Appropriate heading levels for Notion
+- **Enhanced Lists**: Properly structured nested lists
+- **Callouts**: Important information highlighted with Notion callouts
+- **Table Formatting**: Improved table readability
+- **Visual Context**: AI sees the original document layout, not just text
+
+### Setup
+
+#### 1. Install System Requirements
+
+Two system tools are required for AI optimization:
+
+**LibreOffice** (for DOCX to PDF conversion):
+```bash
+# macOS
+brew install --cask libreoffice
+
+# Ubuntu/Debian
+sudo apt-get install libreoffice
+
+# Fedora/RHEL
+sudo yum install libreoffice
+
+# Windows
+# Download and install from https://www.libreoffice.org/
+```
+
+**Poppler** (for PDF to image conversion):
+```bash
+# macOS
+brew install poppler
+
+# Ubuntu/Debian
+sudo apt-get install poppler-utils
+
+# Fedora/RHEL
+sudo yum install poppler-utils
+
+# Windows
+# Download from http://blog.alivate.com.au/poppler-windows/
+```
+
+After installation, verify they're available:
+
+```bash
+# macOS
+/Applications/LibreOffice.app/Contents/MacOS/soffice --version
+pdftoppm -v
+
+# Linux
+soffice --version
+pdftoppm -v
+```
+
+#### 2. Get an OpenRouter API Key
+
+1. Go to [https://openrouter.ai/](https://openrouter.ai/)
+2. Sign up or log in
+3. Navigate to "Keys" in your account settings
+4. Create a new API key
+5. Copy the key (starts with `sk-or-v1-`)
+
+#### 3. Enable AI Optimization
+
+Add to your `.env` file:
+
+```bash
+# Enable AI optimization
+ENABLE_AI_OPTIMIZATION=true
+OPENROUTER_API_KEY=sk-or-v1-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+
+# Optional: Customize model and timeout
+AI_MODEL=google/gemini-2.5-flash-preview-09-2025
+AI_OPTIMIZATION_TIMEOUT=30
+```
+
+Or use CLI flags:
+
+```bash
+docx-to-notion --source /path/to/docs \
+  --enable-ai-optimization \
+  --openrouter-api-key sk-or-v1-xxxxx
+```
+
+### Performance Impact
+
+**Additional Time Per Document:**
+- PDF conversion: ~1-2 seconds
+- AI API call: ~3-10 seconds
+- **Total overhead: ~4-12 seconds per document**
+
+**For a 100-document migration:**
+- Without AI: ~5-10 minutes
+- With AI: ~12-30 minutes
+
+### Cost Estimates
+
+Google Gemini 2.5 Flash Preview pricing via OpenRouter:
+- Input: ~$0.075 per 1M tokens
+- Output: ~$0.30 per 1M tokens
+
+**Typical document costs:**
+- Small document (1-2 pages): ~$0.001-$0.002
+- Medium document (5-10 pages): ~$0.003-$0.005
+- Large document (20+ pages): ~$0.008-$0.015
+
+**For a 100-document migration:**
+- Estimated cost: **$0.30-$0.80**
+
+### Data Privacy Warning
+
+⚠️ **Important**: When AI optimization is enabled, your document content is transmitted to:
+- **OpenRouter** (API gateway)
+- **Google Gemini API** (AI model provider)
+
+Please review their data policies:
+- OpenRouter Privacy: [https://openrouter.ai/privacy](https://openrouter.ai/privacy)
+- Google Cloud Privacy: [https://cloud.google.com/terms/cloud-privacy-notice](https://cloud.google.com/terms/cloud-privacy-notice)
+
+**Recommendations:**
+- Only enable for non-sensitive documents
+- Review your organization's data policies before using
+- Consider using local models for sensitive content (not currently supported)
+
+### Behavior
+
+**When Enabled:**
+- Each document is optimized with AI before creating Notion page
+- Progress shows "Optimizing with AI..." status
+- Falls back to original markdown if optimization fails
+- Migration never fails due to AI issues
+
+**When Disabled (Default):**
+- Standard DOCX → Markdown → Notion conversion
+- No external API calls
+- Faster processing
+- No additional costs
+
+### Troubleshooting AI Optimization
+
+**"LibreOffice not found" Warning:**
+- Install LibreOffice using the instructions above
+- Verify installation: `soffice --version` (Linux) or check `/Applications/LibreOffice.app/` (macOS)
+- Restart your terminal after installation
+- AI will fall back to original markdown if LibreOffice is unavailable
+
+**"PDF conversion failed" Warning:**
+- Ensure LibreOffice is installed and accessible
+- Check that the DOCX file is not corrupted
+- Verify you have write permissions in the temp directory
+- AI will fall back to original markdown on PDF conversion failure
+
+**"pdf2image library required" or "Failed to extract images" Error:**
+- Install Poppler using the instructions above
+- Verify installation: `pdftoppm -v`
+- Restart your terminal after installation
+- AI will fall back to original markdown if Poppler is unavailable
+
+**"Invalid API key" Error:**
+- Verify your OpenRouter API key is correct
+- Ensure it starts with `sk-or-v1-`
+- Check that the key hasn't been revoked
+
+**"AI optimization timeout" Warning:**
+- Increase timeout: `AI_OPTIMIZATION_TIMEOUT=60`
+- Check your internet connection
+- Try again later (API may be experiencing issues)
+
+**"Using original markdown" Messages:**
+- This is normal fallback behavior
+- Migration continues successfully
+- Check logs for specific error details
+
+**High API Costs:**
+- Reduce batch size to monitor costs incrementally
+- Test with a small folder first
+- Consider disabling for simple documents
 
 ## Usage
 
@@ -297,6 +505,7 @@ Validating configuration...
   Batch size: 10
   Retry limit: 3
   Log level: INFO
+  AI Optimization: Enabled (Google Gemini 2.5 Flash Preview)
 
 Initializing migration orchestrator...
 ✓ Orchestrator initialized
@@ -308,10 +517,16 @@ Found 45 DOCX files in 12 folders
 
 Processing: project-a (folder)
 Processing: project-a/overview.docx [1/45]
+  Converting DOCX to markdown...
+  Optimizing with AI...
+  AI optimization complete
 ✓ Created page: https://notion.so/overview-abc123
 
 Processing: project-a/details (folder)
 Processing: project-a/details/specs.docx [2/45]
+  Converting DOCX to markdown...
+  Optimizing with AI...
+  AI optimization complete
 ✓ Created page: https://notion.so/specs-def456
 
 ...
@@ -326,6 +541,8 @@ Total files:      45
 Successful:       43 (95.6%)
 Failed:           2 (4.4%)
 Skipped:          0 (0.0%)
+
+AI Optimization:  42 optimized, 1 fallback
 
 Duration:         3.2 minutes (192.5 seconds)
 

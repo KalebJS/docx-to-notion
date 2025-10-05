@@ -46,6 +46,10 @@ class HierarchicalConfig:
         image_upload_mode: Mode for image handling - "notion" or "external" (default: "notion")
         external_storage_url: URL for external image storage (optional, required if image_upload_mode is "external")
         log_level: Logging level (default: "INFO")
+        openrouter_api_key: OpenRouter API key for AI optimization (optional)
+        enable_ai_optimization: Whether to enable AI-powered markdown optimization (default: False)
+        ai_model: AI model identifier for optimization (default: "google/gemini-2.5-flash-preview-09-2025")
+        ai_optimization_timeout: Timeout in seconds for AI optimization requests (default: 30)
     """
     
     notion_token: str
@@ -57,6 +61,10 @@ class HierarchicalConfig:
     image_upload_mode: str = "notion"
     external_storage_url: str | None = None
     log_level: str = "INFO"
+    openrouter_api_key: str | None = None
+    enable_ai_optimization: bool = False
+    ai_model: str = "google/gemini-2.5-flash-preview-09-2025"
+    ai_optimization_timeout: int = 30
     
     def validate(self) -> bool:
         """Validate that required configuration fields are present and valid.
@@ -126,6 +134,22 @@ class HierarchicalConfig:
                 f"Invalid log_level: {self.log_level}. "
                 + f"Must be one of: {', '.join(valid_log_levels)}"
             )
+        
+        # Validate AI optimization settings
+        if self.enable_ai_optimization and not self.openrouter_api_key:
+            errors.append(
+                "OpenRouter API key is required when AI optimization is enabled. "
+                "Set OPENROUTER_API_KEY environment variable, provide --openrouter-api-key argument, "
+                "or include 'openrouter_api_key' in config file."
+            )
+        
+        if self.ai_optimization_timeout <= 0:
+            errors.append(
+                f"AI optimization timeout must be positive, got: {self.ai_optimization_timeout}"
+            )
+        
+        if not self.ai_model or not self.ai_model.strip():
+            errors.append("AI model identifier must be a non-empty string")
         
         if errors:
             error_message = "Configuration validation failed:\n" + "\n".join(

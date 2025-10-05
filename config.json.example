@@ -28,5 +28,20 @@
   "_external_storage_url_help": "Base URL for external image storage. Required only if image_upload_mode is 'external'. Example: 'https://example.com/images/'",
   
   "log_level": "INFO",
-  "_log_level_help": "Logging verbosity: DEBUG, INFO, WARNING, ERROR, or CRITICAL"
+  "_log_level_help": "Logging verbosity: DEBUG, INFO, WARNING, ERROR, or CRITICAL",
+  
+  "_ai_optimization_settings": "AI-powered markdown optimization (optional feature)",
+  "_ai_optimization_warning": "WARNING: When enabled, document content is transmitted to OpenRouter and Google Gemini API. Review their privacy policies. Only use for non-sensitive documents.",
+  
+  "enable_ai_optimization": false,
+  "_enable_ai_optimization_help": "Enable AI-powered markdown optimization for better Notion formatting. Adds ~4-12 seconds per document. Cost: ~$0.003-$0.005 per document.",
+  
+  "openrouter_api_key": null,
+  "_openrouter_api_key_help": "OpenRouter API key (required if enable_ai_optimization is true). Get from https://openrouter.ai/",
+  
+  "ai_model": "google/gemini-2.5-flash-preview-09-2025",
+  "_ai_model_help": "AI model to use for optimization. Default is Google Gemini 2.5 Flash Preview.",
+  
+  "ai_optimization_timeout": 30,
+  "_ai_optimization_timeout_help": "Timeout in seconds for AI optimization requests. Increase if you experience timeouts."
 }

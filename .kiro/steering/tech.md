@@ -11,6 +11,20 @@ inclusion: always
 - **Build Tool**: Standard Python packaging with `pyproject.toml`
 - **Entry Point**: `docx-to-notion` command (defined in `pyproject.toml`)
 
+## System Requirements
+
+- **LibreOffice**: Required for AI optimization feature (DOCX to PDF conversion)
+  - macOS: `brew install --cask libreoffice`
+  - Linux: `apt-get install libreoffice` or `yum install libreoffice`
+  - Windows: Download from [libreoffice.org](https://www.libreoffice.org/)
+  - Note: AI optimization will gracefully fall back to text-only analysis if LibreOffice is not installed
+
+- **Poppler**: Required for AI optimization feature (PDF to image conversion)
+  - macOS: `brew install poppler`
+  - Linux: `apt-get install poppler-utils` or `yum install poppler-utils`
+  - Windows: Download from [poppler for Windows](http://blog.alivate.com.au/poppler-windows/)
+  - Note: AI optimization will fail without poppler, but migration will continue with original markdown
+
 ## Core Dependencies
 
 - `markitdown[docx]>=0.1.0` - DOCX to Markdown conversion
@@ -19,6 +33,9 @@ inclusion: always
 - `python-dotenv>=1.0.0` - Environment variable management
 - `python-docx>=1.0.0` - DOCX file handling
 - `textual>=0.47.0` - Terminal user interface framework
+- `langchain-openai>=0.1.0` - LangChain OpenAI integration for AI optimization
+- `langchain-core>=0.1.0` - LangChain core functionality
+- `pdf2image>=1.16.0` - PDF to image conversion for AI visual analysis
 
 ## Development Dependencies
 
@@ -45,6 +62,7 @@ python -m docx_to_notion.main --tui        # Run as module
 docx-to-notion --root-page-id <id> --source /path    # With arguments
 docx-to-notion --source /path              # With env vars from .env
 docx-to-notion --root-page-id <id> --source /path --preserve-root-title    # Preserve title
+docx-to-notion --source /path --enable-ai-optimization --openrouter-api-key <key>  # With AI optimization
 
 # Development
 uv run pytest                              # Run tests
@@ -71,6 +89,12 @@ Three methods with priority: CLI args > Environment variables > JSON config file
 - `EXTERNAL_STORAGE_URL` / `external_storage_url`: Required if image_upload_mode is "external"
 - `LOG_LEVEL` / `log_level`: DEBUG, INFO, WARNING, ERROR, CRITICAL (default: INFO)
 
+### AI Optimization (Optional)
+- `ENABLE_AI_OPTIMIZATION` / `enable_ai_optimization`: Enable AI-powered markdown optimization (default: false)
+- `OPENROUTER_API_KEY` / `openrouter_api_key`: OpenRouter API key (required if AI enabled, get from openrouter.ai)
+- `AI_MODEL` / `ai_model`: AI model identifier (default: "google/gemini-2.5-flash-preview-09-2025")
+- `AI_OPTIMIZATION_TIMEOUT` / `ai_optimization_timeout`: Timeout in seconds (default: 30)
+
 ### CLI Arguments
 - `--tui`: Launch TUI mode
 - `--root-page-id <id>`: Root page ID
@@ -79,5 +103,9 @@ Three methods with priority: CLI args > Environment variables > JSON config file
 - `--batch-size <n>`: Batch size
 - `--retry-limit <n>`: Retry limit
 - `--preserve-root-title`: Preserve root page title (flag)
+- `--enable-ai-optimization`: Enable AI-powered markdown optimization (flag)
+- `--openrouter-api-key <key>`: OpenRouter API key for AI optimization
+- `--ai-model <model>`: AI model identifier
+- `--ai-timeout <seconds>`: AI optimization timeout
 
 Logs written to `.docx_to_notion_logs/` in source folder.

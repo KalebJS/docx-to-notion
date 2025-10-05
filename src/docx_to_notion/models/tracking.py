@@ -80,6 +80,9 @@ class HierarchicalMigrationReport:
         failed_files: List of (filename, error) tuples for failed files
         duration_seconds: Total migration duration in seconds
         root_page_url: URL to the root page containing the migrated hierarchy
+        ai_optimizations_attempted: Number of documents where AI optimization was attempted
+        ai_optimizations_successful: Number of documents where AI optimization succeeded
+        ai_optimizations_failed: Number of documents where AI optimization failed (fell back to original)
     """
     total_folders: int
     total_documents: int
@@ -90,6 +93,9 @@ class HierarchicalMigrationReport:
     failed_files: List[Tuple[str, str]] = field(default_factory=list)
     duration_seconds: float = 0.0
     root_page_url: str = ""
+    ai_optimizations_attempted: int = 0
+    ai_optimizations_successful: int = 0
+    ai_optimizations_failed: int = 0
 
 
 @dataclass

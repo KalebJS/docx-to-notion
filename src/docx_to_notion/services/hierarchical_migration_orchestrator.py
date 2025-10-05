@@ -17,6 +17,9 @@ from .database_entry_manager import DatabaseEntryManager
 from .progress_tracker import HierarchicalProgressTracker
 from .error_handler import ErrorHandler
 from .rate_limiter import RateLimiter
+from .ai_markdown_optimizer import AiMarkdownOptimizer
+from .langchain_client import LangChainClient
+from .docx_to_pdf_converter import DocxToPdfConverter
 
 
 logger = logging.getLogger(__name__)
@@ -37,7 +40,14 @@ class HierarchicalMigrationOrchestrator:
     - Handling errors with atomic operations (no partial entries)
     """
     
-    def __init__(self, config: HierarchicalConfig, progress_callback=None, log_callback=None, statistics_callback=None):
+    def __init__(
+        self, 
+        config: HierarchicalConfig, 
+        progress_callback=None, 
+        log_callback=None, 
+        statistics_callback=None,
+        ai_optimizer: AiMarkdownOptimizer | None = None
+    ):
         """Initialize the hierarchical migration orchestrator with configuration.
         
         Creates instances of all service classes and initializes the Notion client.
@@ -47,6 +57,7 @@ class HierarchicalMigrationOrchestrator:
             progress_callback: Optional callback for progress updates (current, total, status)
             log_callback: Optional callback for log messages (message, level)
             statistics_callback: Optional callback for statistics updates (folders_current, folders_total, documents_current, documents_total, errors)
+            ai_optimizer: Optional AiMarkdownOptimizer instance for AI-powered markdown optimization
         """
         self.config: HierarchicalConfig = config
         self.progress_callback = progress_callback
@@ -66,6 +77,34 @@ class HierarchicalMigrationOrchestrator:
         self.converter: DocxToMarkdownConverter = DocxToMarkdownConverter()
         self.transformer: MarkdownToNotionTransformer = MarkdownToNotionTransformer()
         self.error_handler: ErrorHandler = ErrorHandler(max_retries=config.retry_limit)
+        
+        # Initialize AI optimization if provided or create from config
+        if ai_optimizer is not None:
+            self.ai_optimizer: AiMarkdownOptimizer | None = ai_optimizer
+            logger.info("Using provided AiMarkdownOptimizer instance")
+        elif config.enable_ai_optimization:
+            # Initialize AI optimization components
+            logger.info("Initializing AI optimization components")
+            
+            # Ensure API key is present (should be validated by config.validate())
+            if not config.openrouter_api_key:
+                raise ValueError("OpenRouter API key is required when AI optimization is enabled")
+            
+            pdf_converter = DocxToPdfConverter()
+            langchain_client = LangChainClient(
+                api_key=config.openrouter_api_key,
+                model=config.ai_model,
+                timeout=config.ai_optimization_timeout
+            )
+            self.ai_optimizer = AiMarkdownOptimizer(
+                langchain_client=langchain_client,
+                pdf_converter=pdf_converter,
+                enabled=True
+            )
+            logger.info(f"AI optimization enabled with model: {config.ai_model}")
+        else:
+            self.ai_optimizer = None
+            logger.info("AI optimization disabled")
         
         # Initialize hierarchical-specific services
         self.root_page_manager: RootPageManager = RootPageManager(
@@ -322,8 +361,37 @@ class HierarchicalMigrationOrchestrator:
                         progress_tracker.log_document_error(doc_node.name, f"{error_action.message} - No database row created")
                         continue
                 
+                # AI optimization step (if enabled)
+                markdown_content = conversion_result.markdown_content
+                if self.ai_optimizer:
+                    logger.info(f"Starting AI optimization for {doc_node.name}")
+                    progress_tracker.log_ai_optimization_start(doc_node.name)
+                    
+                    # Store original markdown to detect if optimization succeeded
+                    original_markdown = markdown_content
+                    
+                    # Create a progress callback that forwards to log_callback
+                    def ai_progress_callback(message: str):
+                        if self.log_callback:
+                            self.log_callback(message, "INFO")
+                    
+                    # Optimize markdown with AI
+                    markdown_content = self.ai_optimizer.optimize(
+                        markdown_content=markdown_content,
+                        docx_path=doc_node.path,
+                        progress_callback=ai_progress_callback
+                    )
+                    
+                    # Check if optimization succeeded or fell back
+                    if markdown_content != original_markdown:
+                        logger.info(f"AI optimization successful for {doc_node.name}")
+                        progress_tracker.log_ai_optimization_success(doc_node.name)
+                    else:
+                        logger.warning(f"AI optimization fell back to original markdown for {doc_node.name}")
+                        progress_tracker.log_ai_optimization_fallback(doc_node.name, "Optimization returned original markdown")
+                
                 # Transform Markdown to Notion blocks
-                blocks = self.transformer.transform(conversion_result.markdown_content)
+                blocks = self.transformer.transform(markdown_content)
                 
                 # Determine parent database ID
                 parent_database_id = self._get_parent_database_id(doc_node, hierarchy, root_database_id)

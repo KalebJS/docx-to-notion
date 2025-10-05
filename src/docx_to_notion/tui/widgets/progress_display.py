@@ -21,6 +21,8 @@ class ProgressDisplay(Widget):
         self._documents_current = 0
         self._documents_total = 0
         self._errors = 0
+        self._ai_optimizations = 0
+        self._ai_successes = 0
 
     def compose(self) -> ComposeResult:
         """Compose progress display elements."""
@@ -32,6 +34,7 @@ class ProgressDisplay(Widget):
                 yield Static("Folders: 0/0", id="stat-folders")
                 yield Static("Documents: 0/0", id="stat-documents")
                 yield Static("Errors: 0", id="stat-errors")
+                yield Static("AI Optimizations: 0/0", id="stat-ai-optimizations", classes="hidden")
             
             yield Static("Log Messages:", id="log-header")
             yield RichLog(id="log-messages", wrap=True, highlight=True, markup=True)
@@ -63,6 +66,8 @@ class ProgressDisplay(Widget):
         documents_current: int = None,
         documents_total: int = None,
         errors: int = None,
+        ai_optimizations: int = None,
+        ai_successes: int = None,
     ) -> None:
         """
         Update statistics display.
@@ -73,6 +78,8 @@ class ProgressDisplay(Widget):
             documents_current: Current number of documents processed
             documents_total: Total number of documents
             errors: Number of errors encountered
+            ai_optimizations: Number of AI optimizations attempted
+            ai_successes: Number of successful AI optimizations
         """
         # Update internal state
         if folders_current is not None:
@@ -85,6 +92,10 @@ class ProgressDisplay(Widget):
             self._documents_total = documents_total
         if errors is not None:
             self._errors = errors
+        if ai_optimizations is not None:
+            self._ai_optimizations = ai_optimizations
+        if ai_successes is not None:
+            self._ai_successes = ai_successes
 
         # Update display
         stat_folders = self.query_one("#stat-folders", Static)
@@ -95,6 +106,12 @@ class ProgressDisplay(Widget):
 
         stat_errors = self.query_one("#stat-errors", Static)
         stat_errors.update(f"Errors: {self._errors}")
+        
+        # Show AI optimization stats if any optimizations have been attempted
+        stat_ai = self.query_one("#stat-ai-optimizations", Static)
+        if self._ai_optimizations > 0:
+            stat_ai.remove_class("hidden")
+            stat_ai.update(f"AI Optimizations: {self._ai_successes}/{self._ai_optimizations}")
 
     def add_log_message(self, message: str, level: str = "INFO") -> None:
         """

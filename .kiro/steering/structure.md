@@ -27,6 +27,9 @@ src/docx_to_notion/
 │   └── tracking.py             # Progress tracking
 ├── services/                    # Business logic
 │   ├── docx_converter.py       # DOCX → Markdown
+│   ├── docx_to_pdf_converter.py # DOCX → PDF (for AI visual analysis)
+│   ├── langchain_client.py     # LangChain/OpenRouter API client
+│   ├── ai_markdown_optimizer.py # AI-powered markdown optimization
 │   ├── markdown_transformer.py # Markdown → Notion blocks
 │   ├── notion_page_creator.py  # Notion API page creation
 │   ├── hierarchical_migration_orchestrator.py  # Pipeline coordinator
@@ -81,6 +84,8 @@ src/docx_to_notion/
 - **Parent-First Processing**: Process parents before children for hierarchy
 - **Callback Pattern**: Optional callbacks for real-time updates
 - **Worker Threads**: TUI uses Textual's `run_worker` to prevent blocking
+- **Graceful Degradation**: AI optimization always falls back to original markdown on failure
+- **Multimodal AI**: Combines text (markdown) and visual (PDF) analysis for better results
 
 ## Processing Pipeline
 
@@ -99,7 +104,11 @@ src/docx_to_notion/
    - Scan folders → `FolderScanner`
    - Build tree → `HierarchyMapper`
    - Process folders → `HierarchicalPageCreator` + `DatabaseEntryManager` (create row, add inline database)
-   - Process documents → `HierarchicalPageCreator` + `DatabaseEntryManager` (convert, create row, add content)
+   - Process documents → `HierarchicalPageCreator` + `DatabaseEntryManager`:
+     - Convert DOCX → Markdown (`DocxConverter`)
+     - **Optional**: Optimize markdown with AI (`AiMarkdownOptimizer` → `DocxToPdfConverter` + `LangChainClient`)
+     - Transform markdown → Notion blocks (`MarkdownTransformer`)
+     - Create database row with content
    - Track progress → `HierarchicalProgressTracker`
 
 4. **Reporting**
@@ -109,6 +118,6 @@ src/docx_to_notion/
 
 ## Interface Modes
 
-**TUI** (`--tui`): Interactive form, real-time validation, live progress, scrollable logs, keyboard shortcuts (Q/Ctrl+C: quit, Ctrl+R: reset, F1: help), worker threads
+**TUI** (`--tui`): Interactive scrollable form with all configuration options (required, optional, AI optimization), real-time validation, live progress, scrollable logs, keyboard shortcuts (Q/Ctrl+C: quit, Ctrl+R: reset, F1: help), worker threads. Loads settings from `.env` file and allows editing all values.
 
-**CLI** (default): Traditional command-line, args override env vars, stdout output, automation-friendly, exit codes (0: success, 1: error, 130: interrupted)
+**CLI** (default): Traditional command-line, args override env vars, stdout output, automation-friendly, exit codes (0: success, 1: error, 130: interrupted). Supports all configuration options via flags.
