@@ -1,45 +1,39 @@
+---
+inclusion: always
+---
+
 # Product Overview
 
-DOCX to Notion Migration Tool - A Python application that migrates Microsoft Word documents to Notion while preserving folder hierarchy. Offers both an interactive TUI and traditional CLI interface.
+Python CLI tool that migrates DOCX documents to Notion while preserving folder hierarchy. Offers both interactive TUI and traditional CLI interfaces.
 
-## Core Functionality
+## Core Architecture
 
-- Recursively scans folders for DOCX files
-- Converts DOCX → Markdown → Notion blocks
-- Creates hierarchical Notion structure using database-as-storage model
-- All content (folders and documents) stored as database rows that are also full pages
-- Each folder page contains an inline database showing its immediate children
-- Document pages contain the converted DOCX content
-- Preserves parent-child relationships matching source folder structure
-- Handles images, rate limiting, retries, and error recovery
-- Provides real-time progress tracking and detailed migration reports
-- No status tracking in Notion - clean, content-focused databases
+**Database-as-Storage Model**: All content exists as database rows that are also full pages. Folders contain inline databases showing immediate children. Documents contain converted content. Rows ARE pages, not links to pages.
 
-## Key Features
+## Migration Pipeline
 
-### Dual Interface
-- **Interactive TUI**: Terminal user interface with form-based configuration, real-time validation, live progress display, and scrollable logs
-- **Traditional CLI**: Command-line interface for automation, scripting, and CI/CD integration
+1. Scan source folder recursively for DOCX files
+2. Convert DOCX → Markdown (via `markitdown`) → Notion blocks (via `md2notionpage`)
+3. Create hierarchical structure with inline databases per folder
+4. Process in parent-first order to maintain hierarchy
+5. Failed conversions don't create partial entries (atomic operations)
 
-### Migration Capabilities
-- Database-as-storage architecture where rows ARE pages (not links to pages)
-- Hierarchical page structure with inline databases per folder
-- Simplified database schema (Name and Type only, no status tracking)
-- Batch processing with configurable batch sizes
-- Automatic retry with exponential backoff
-- Rate limiting to respect Notion API constraints
-- Comprehensive error handling and logging
-- Failed conversions don't create partial entries (atomic operations)
-- Root page title preservation option
-- Support for environment variables, JSON configuration, and CLI arguments
+## Database Schema
 
-### User Experience
-- Real-time progress updates with visual indicators
-- Interactive configuration validation
-- Detailed migration reports with success/failure statistics
-- Keyboard shortcuts for efficient navigation
-- Scrollable log viewer during migration
+Simplified schema per folder database: Name (title) and Type (select: Folder/Document). No status tracking or migration metadata in Notion.
 
-## Target Users
+## Interface Modes
 
-Developers and teams migrating document repositories from file systems to Notion workspaces, whether through interactive sessions or automated workflows.
+**TUI Mode** (`--tui`): Interactive form with real-time validation, live progress display, scrollable logs, keyboard shortcuts (Q/Ctrl+C: quit, F1: help, Ctrl+R: reset)
+
+**CLI Mode** (default): Traditional command-line for automation and scripting. Returns exit codes: 0 (success), 1 (error), 130 (interrupted)
+
+## Configuration
+
+Three methods with priority: CLI args > Environment variables > JSON config file
+
+**Required**: `notion_token` (starts with `ntn_`), `root_page_id` (32-char hex), `source_folder` (absolute path)
+
+**Optional**: `preserve_root_title` (default: true), `batch_size` (default: 10), `retry_limit` (default: 3), `image_upload_mode` (default: "notion"), `log_level` (default: "INFO")
+
+Logs written to `.docx_to_notion_logs/` in source folder.

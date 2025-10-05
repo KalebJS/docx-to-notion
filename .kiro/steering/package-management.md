@@ -1,17 +1,21 @@
+---
+inclusion: always
+---
+
 # Package Management
 
 ## Package Manager
 
-Use `uv` for all package management and local development execution. `uv` is a fast Python package manager that handles virtual environments, dependency installation, and command execution.
+Use `uv` for all package management and development commands. Fast Python package manager handling virtual environments, dependencies, and command execution.
 
 ## Common Patterns
 
 ### Running Commands
-Always prefix development commands with `uv run`:
+Prefix development commands with `uv run`:
 
 ```bash
 # Testing
-uv run pytest .
+uv run pytest
 uv run pytest --cov=src
 
 # Code Quality
@@ -19,7 +23,7 @@ uv run black .
 uv run ruff check .
 uv run ruff check --fix .
 
-# Running the Application
+# Running Application
 uv run python -m docx_to_notion.main --tui
 ```
 
@@ -32,15 +36,15 @@ uv venv
 source .venv/bin/activate  # macOS/Linux
 .venv\Scripts\activate     # Windows
 
-# Install package in editable mode
+# Install in editable mode
 uv pip install -e .
 
-# Install with development dependencies
+# Install with dev dependencies
 uv pip install -e ".[dev]"
 ```
 
 ### Adding Dependencies
-When adding new dependencies, update `pyproject.toml`:
+Update `pyproject.toml`:
 
 ```toml
 # Core dependencies
@@ -62,8 +66,8 @@ uv pip install -e ".[dev]"
 
 ## Why uv?
 
-- Fast dependency resolution and installation
-- Built-in virtual environment management
-- Compatible with standard Python packaging
-- Reliable lock file generation (`uv.lock`)
-- Consistent across development environments
+- Fast dependency resolution
+- Built-in venv management
+- Standard Python packaging compatible
+- Reliable lock file (`uv.lock`)
+- Consistent across environments

@@ -1,3 +1,7 @@
+---
+inclusion: always
+---
+
 # Technology Stack
 
 ## Build System
@@ -5,23 +9,24 @@
 - **Package Manager**: `uv` (fast Python package manager)
 - **Python Version**: 3.13+
 - **Build Tool**: Standard Python packaging with `pyproject.toml`
+- **Entry Point**: `docx-to-notion` command (defined in `pyproject.toml`)
 
 ## Core Dependencies
 
-- `markitdown[docx]` - DOCX to Markdown conversion
-- `md2notionpage` - Markdown to Notion blocks transformation
-- `notion-client` - Official Notion Python SDK
-- `python-dotenv` - Environment variable management
-- `python-docx` - DOCX file handling
-- `textual` - Terminal user interface framework (TUI)
+- `markitdown[docx]>=0.1.0` - DOCX to Markdown conversion
+- `md2notionpage>=0.1.0` - Markdown to Notion blocks transformation
+- `notion-client>=2.0.0` - Official Notion Python SDK
+- `python-dotenv>=1.0.0` - Environment variable management
+- `python-docx>=1.0.0` - DOCX file handling
+- `textual>=0.47.0` - Terminal user interface framework
 
 ## Development Dependencies
 
-- `pytest` - Testing framework
-- `pytest-mock` - Mocking for tests
-- `responses` - HTTP response mocking
-- `black` - Code formatting (line length: 120)
-- `ruff` - Linting and code quality
+- `pytest>=7.0.0` - Testing framework
+- `pytest-mock>=3.10.0` - Mocking for tests
+- `responses>=0.23.0` - HTTP response mocking
+- `black>=23.0.0` - Code formatting (line length: 120, target: py313)
+- `ruff>=0.1.0` - Linting and code quality (line length: 120, target: py313)
 
 ## Common Commands
 
@@ -29,20 +34,21 @@
 # Setup
 uv venv                                    # Create virtual environment
 source .venv/bin/activate                  # Activate venv (macOS/Linux)
-uv pip install -e .                        # Install package in editable mode
+uv pip install -e .                        # Install in editable mode
 uv pip install -e ".[dev]"                 # Install with dev dependencies
 
-# Running - TUI Mode (Interactive)
+# Running - TUI Mode
 docx-to-notion --tui                       # Launch interactive TUI
-
-# Running - CLI Mode (Traditional)
-docx-to-notion --root-page-id <id> --source /path    # Run with arguments
-docx-to-notion --source /path              # Run with env vars from .env
 python -m docx_to_notion.main --tui        # Run as module
+
+# Running - CLI Mode
+docx-to-notion --root-page-id <id> --source /path    # With arguments
+docx-to-notion --source /path              # With env vars from .env
+docx-to-notion --root-page-id <id> --source /path --preserve-root-title    # Preserve title
 
 # Development
 uv run pytest                              # Run tests
-uv run pytest --cov=src                    # Run tests with coverage
+uv run pytest --cov=src                    # Run with coverage
 uv run black .                             # Format code
 uv run ruff check .                        # Lint code
 uv run ruff check --fix .                  # Auto-fix linting issues
@@ -50,21 +56,28 @@ uv run ruff check --fix .                  # Auto-fix linting issues
 
 ## Configuration
 
-Supports three configuration methods (priority order: CLI args > environment variables > config file):
-1. **Command-line arguments**: `--root-page-id`, `--source`, `--batch-size`, etc.
-2. **Environment variables**: `.env` file with `ROOT_PAGE_ID`, `SOURCE_FOLDER`, `NOTION_SECRET`, etc.
-3. **JSON configuration**: `config.json` file with structured settings
+Three methods with priority: CLI args > Environment variables > JSON config file
 
-### Required Configuration
+### Required
 - `NOTION_SECRET` / `notion_token`: Notion integration token (starts with `ntn_`)
-- `ROOT_PAGE_ID` / `root_page_id`: 32-character hexadecimal page ID
+- `ROOT_PAGE_ID` / `root_page_id`: 32-character hexadecimal page ID (with or without hyphens)
 - `SOURCE_FOLDER` / `source_folder`: Absolute path to DOCX files
 
-### Optional Configuration
-- `batch_size`: Files per batch (default: 10)
-- `retry_limit`: Max retry attempts (default: 3)
-- `preserve_root_title`: Keep existing root page title (default: true)
-- `image_upload_mode`: "notion" or "external" (default: "notion")
-- `log_level`: DEBUG, INFO, WARNING, ERROR, CRITICAL (default: INFO)
+### Optional
+- `PRESERVE_ROOT_TITLE` / `preserve_root_title`: Keep existing root page title (default: true)
+- `BATCH_SIZE` / `batch_size`: Files per batch (default: 10, min: 1)
+- `RETRY_LIMIT` / `retry_limit`: Max retry attempts (default: 3, min: 0)
+- `IMAGE_UPLOAD_MODE` / `image_upload_mode`: "notion" or "external" (default: "notion")
+- `EXTERNAL_STORAGE_URL` / `external_storage_url`: Required if image_upload_mode is "external"
+- `LOG_LEVEL` / `log_level`: DEBUG, INFO, WARNING, ERROR, CRITICAL (default: INFO)
 
-Logs are written to `.docx_to_notion_logs/` in the source folder.
+### CLI Arguments
+- `--tui`: Launch TUI mode
+- `--root-page-id <id>`: Root page ID
+- `--source <path>`: Source folder path
+- `--config <path>`: JSON config file path
+- `--batch-size <n>`: Batch size
+- `--retry-limit <n>`: Retry limit
+- `--preserve-root-title`: Preserve root page title (flag)
+
+Logs written to `.docx_to_notion_logs/` in source folder.
